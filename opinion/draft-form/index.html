@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Survey on Cars with an AI Agent - HMTS Lab, McGill University (form trial, draft)</title>
+<title>Survey on Vehicles with an AI Agent - HMTS Lab, McGill University (v4.0, draft)</title>
 <style>
   :root { color-scheme: light; }
   html, body { height: 100%; }
@@ -63,7 +63,7 @@
   if (!pid) {
     try { pid = window.localStorage.getItem('agvo_anon_id') || ''; } catch (e) {}
     if (!pid) {
-      pid = 'anon-' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+      pid = 'op4-test-' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
       try { window.localStorage.setItem('agvo_anon_id', pid); } catch (e) {}
     }
   }
@@ -93,11 +93,13 @@
               prolific_pid: q.get('PROLIFIC_PID') || '',
               study_id: q.get('STUDY_ID') || '',
               session_id: q.get('SESSION_ID') || '',
-              device: dev
+              device: dev,
+              country: q.get('country') || ''
             }
           }
         },
         assistant: {
+          title: 'Survey on Vehicles with an AI Agent',
           // Form trial: a rows group (one lead-in, several rows on one scale) drawn as ONE form. The workflow sends
           // the custom trace agvo_form { id, k, title, labels, codes, rows: [{ id, text }] } and waits; Submit sends
           // back one event with the code and the tap time of every row. What has been tapped is kept in this
@@ -142,6 +144,7 @@
                 '.agvo-head { display: none; }' +
                 '.agvo-row { padding: 10px 0 8px; border-top: 1px solid #ececf0; }' +
                 '.agvo-rt { margin: 0 0 6px; }' +
+                '.agvo-lead { font-weight: 600; margin: 0 0 8px; }' +
                 '.agvo-n { color: #6e6e73; margin-right: 4px; }' +
                 // narrow: the options of a row in two equal columns under the row's text
                 '.agvo-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }' +
@@ -198,7 +201,10 @@
                 });
                 return el;
               };
-              box.appendChild(rich(mk('div', 'agvo-title'), p.title));
+              // a heading may run over several lines (v4: the vehicle's name in bold, then the question); one line renders as before
+              var ttlEl = mk('div', 'agvo-title');
+              String(p.title || '').split(String.fromCharCode(10)).forEach(function (line, k) { if (k) { ttlEl.appendChild(document.createElement('br')); } rich(ttlEl, line); });
+              box.appendChild(ttlEl);
               var head = mk('div', 'agvo-head');
               head.appendChild(mk('span', '', ''));
               labels.forEach(function (l) { head.appendChild(mk('span', '', l)); });
@@ -250,6 +256,8 @@
               };
               rows.forEach(function (r, n) {
                 var row = mk('div', 'agvo-row');
+                // r.lead: a line above the row that opens a group of rows (v4: "How much do you agree or disagree?" above the three statements of a vehicle)
+                if (r.lead) { row.appendChild(rich(mk('div', 'agvo-lead'), r.lead)); }
                 var rt = mk('div', 'agvo-rt');
                 rt.appendChild(mk('span', 'agvo-n', (n + 1) + '.'));
                 rich(rt, r.text);
