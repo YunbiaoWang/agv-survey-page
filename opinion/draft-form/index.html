@@ -107,6 +107,15 @@
           // A car's form has mode 'items': every row is a question with its own options (o, c), always laid out
           // with the options under the question. A row with w is a follow-up: it shows only while one of the rows
           // named in w has one of the listed answers, and its own answer is dropped when it hides.
+          // progressive: true (v4.0 r8, Q1 and Q11): the rows come one at a time: only the first shows at the start, the next row
+          // opens (and scrolls softly into view) once the row before it is tapped, answered rows stay on show and can be changed,
+          // and Submit appears when every row is answered. A form drawn again (a typed question, a reload) opens up to its next
+          // unanswered row; a form already submitted comes back with every row on show.
+          // mode 'brief' (v4.0 r8, the Part 2 visual guide): rows are frames { id, text (the caption), img, alt }; p.title is
+          // the heading, p.prog the line after "Step n of N", p.hold the seconds each frame stays before Next opens. Back
+          // goes to a frame already seen without a new wait; the last frame ends with Continue, which sends agvo_form_submit
+          // with one answer per frame (code S, the time the frame was first released). Frames released are kept in this
+          // browser, so a reload or a redrawn form does not make the participant wait again.
           // A row with ot { c, p } takes an optional line of text under its option c: the line shows while c is the
           // answer, is cleared when another option is tapped or the row hides, and goes out with Submit as x.
           extensions: [{
@@ -161,6 +170,21 @@
                 '.agvo-locked .agvo-submit, .agvo-locked .agvo-warn { display: none; }' +
                 // a car's form: a question hidden until its condition holds; long options one to a line
                 '.agvo-row.agvo-off { display: none; }' +
+                // progressive rows: a row not yet reached stays hidden (beats the grid rule of the wide layout); a row just opened fades in
+                '.agvo-form .agvo-row.agvo-hold { display: none !important; }' +
+                '.agvo-submit.agvo-hold { display: none; }' +
+                '.agvo-row.agvo-reveal { animation: agvo-in 0.35s ease-out; }' +
+                '@keyframes agvo-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }' +
+                // the visual guide
+                '.agvo-bprog { color: #6e6e73; font-size: 13px; margin: 0 0 6px; }' +
+                '.agvo-bimg { display: block; width: 100%; height: auto; border-radius: 12px; margin: 6px 0 8px; background: #f7f6f1; }' +
+                '.agvo-bcap { margin: 0 0 10px; min-height: 2.8em; }' +
+                '.agvo-bfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 0; border-top: 1px solid #ececf0; }' +
+                '.agvo-bback { appearance: none; margin: 0; padding: 9px 18px; min-height: 40px; border: 1px solid #b9b9c0; border-radius: 10px; background: #fff; color: #1d1d1f; font-size: 14px; cursor: pointer; }' +
+                '.agvo-bback[disabled] { visibility: hidden; }' +
+                '.agvo-bnext { appearance: none; margin: 0; padding: 9px 20px; min-height: 40px; border: 0; border-radius: 10px; background: #1d1d1f; color: #fff; font-size: 14px; cursor: pointer; }' +
+                '.agvo-bnext[disabled] { background: #c7c7cc; cursor: default; }' +
+                '.agvo-bnext.agvo-off { display: none; }' +
                 '.agvo-items .agvo-rt { margin-bottom: 8px; }' +
                 '.agvo-row.agvo-fu { border-top: 0; margin: -2px 0 8px 6px; padding: 2px 0 2px 12px; border-left: 3px solid #d2d2d7; font-size: 0.94em; }' +
                 '.agvo-row.agvo-fu .agvo-n { display: none; }' +
@@ -175,7 +199,7 @@
                 '.agvo-locked .agvo-ot { color: #515154; background: #f5f5f7; border-color: #e3e3e8; }' +
                 // wide enough for a grid: one line per row, the scale as column headings, round marks to tap
                 // phone width: one step larger, like the chat messages around the form
-                '@media (max-width: 600px) { .agvo-form { font-size: 16px; } .agvo-o { font-size: 15px; } .agvo-prog, .agvo-warn { font-size: 14px; } .agvo-submit { font-size: 16px; } }' +
+                '@media (max-width: 600px) { .agvo-form { font-size: 16px; } .agvo-bprog { font-size: 14px; } .agvo-bback, .agvo-bnext { font-size: 16px; } .agvo-o { font-size: 15px; } .agvo-prog, .agvo-warn { font-size: 14px; } .agvo-submit { font-size: 16px; } }' +
                 '@container (min-width: 560px) {' +
                 '  .agvo-form:not(.agvo-items) .agvo-head { display: grid; grid-template-columns: var(--agvo-cols); column-gap: 16px; align-items: end; padding: 8px 0 10px; font-size: 12.5px; line-height: 1.25; color: #515154; text-align: center; }' +
                 '  .agvo-form:not(.agvo-items) .agvo-head span { overflow-wrap: break-word; }' +
@@ -205,6 +229,72 @@
               var ttlEl = mk('div', 'agvo-title');
               String(p.title || '').split(String.fromCharCode(10)).forEach(function (line, k) { if (k) { ttlEl.appendChild(document.createElement('br')); } rich(ttlEl, line); });
               box.appendChild(ttlEl);
+              if (p.mode === 'brief') {
+                var N = rows.length, hold = Math.max(0, Number(p.hold) || 0), at = 0, timer = null;
+                var bdone = st.done.indexOf(String(p.k)) >= 0;
+                if (!st.seen) { st.seen = {}; }
+                var bprog = mk('div', 'agvo-bprog'), bimg = mk('img', 'agvo-bimg'), bcap = mk('div', 'agvo-bcap');
+                var bback = mk('button', 'agvo-bback', 'Back'), bnext = mk('button', 'agvo-bnext', 'Next'), bfoot = mk('div', 'agvo-bfoot');
+                bback.type = 'button';
+                bnext.type = 'button';
+                bimg.setAttribute('draggable', 'false');
+                box.insertBefore(bprog, ttlEl);
+                box.appendChild(bimg);
+                box.appendChild(bcap);
+                bfoot.appendChild(bback);
+                bfoot.appendChild(bnext);
+                box.appendChild(bfoot);
+                rows.forEach(function (r) { if (r.img) { var pre = new Image(); pre.src = r.img; } });      // the next frames load while the first is read
+                var stop = function () { if (timer) { window.clearInterval(timer); timer = null; } };
+                var released = function (r) { return bdone || !!st.seen[r.id]; };
+                var bpaint = function () {
+                  var r = rows[at], last = at === N - 1;
+                  stop();
+                  bprog.textContent = 'Step ' + (at + 1) + ' of ' + N + ' \u00b7 ' + (p.prog || 'Quick visual guide');
+                  bimg.src = r.img || '';
+                  bimg.alt = plain(r.alt || '');
+                  bcap.textContent = '';
+                  rich(bcap, r.text);
+                  bback.disabled = at === 0;
+                  var word = last ? 'Continue' : 'Next';
+                  bnext.classList.toggle('agvo-off', last && bdone);      // a guide already finished is read-only: no second Continue
+                  if (released(r)) { bnext.disabled = false; bnext.textContent = word; return; }
+                  var left = hold;
+                  bnext.disabled = true;
+                  bnext.textContent = word + ' (' + left + 's)';
+                  timer = window.setInterval(function () {
+                    left -= 1;
+                    if (left > 0) { bnext.textContent = word + ' (' + left + 's)'; return; }
+                    stop();
+                    st.seen[r.id] = Date.now();
+                    save();
+                    bnext.disabled = false;
+                    bnext.textContent = word;
+                  }, 1000);
+                };
+                bback.onclick = function () { if (at > 0) { at -= 1; bpaint(); } };
+                bnext.onclick = function () {
+                  var r = rows[at];
+                  if (!released(r)) { return; }
+                  if (at < N - 1) { at += 1; bpaint(); return; }
+                  if (bdone) { return; }
+                  var answers = {};
+                  rows.forEach(function (x) { answers[x.id] = { c: 'S', t: st.seen[x.id] || Date.now() }; });
+                  st.done.push(String(p.k));
+                  save();
+                  bdone = true;
+                  stop();
+                  bnext.classList.add('agvo-off');
+                  window.voiceflow.chat.interact({ type: 'event', payload: { event: { name: 'agvo_form_submit', form: p.id, k: p.k, answers: answers, shown: t0, sent: Date.now() }, label: 'Viewed the visual guide' } });
+                };
+                if (bdone) { at = N - 1; }
+                bpaint();
+                window.__agvoForms = window.__agvoForms || {};
+                if (window.__agvoForms[p.id]) { try { window.__agvoForms[p.id](); } catch (e) {} }
+                window.__agvoForms[p.id] = function () { bdone = true; stop(); bnext.classList.toggle('agvo-off', at === N - 1); };
+                o.element.appendChild(box);
+                return;
+              }
               var head = mk('div', 'agvo-head');
               head.appendChild(mk('span', '', ''));
               labels.forEach(function (l) { head.appendChild(mk('span', '', l)); });
@@ -224,6 +314,7 @@
                 return out;
               };
               var count = function () { return shown().filter(function (r) { return !!st.a[r.id]; }).length; };
+              var prg = !!p.progressive && !items, prgDone = st.done.indexOf(String(p.k)) >= 0, upto0 = -1;
               var paint = function () {
                 var vis = shown(), dropped = false, seen = 0;
                 rows.forEach(function (r) {
@@ -253,6 +344,21 @@
                   otEls[r.id].classList.toggle('agvo-off', !on);
                 });
                 prog.textContent = count() + ' of ' + vis.length + ' answered';
+                if (prg) {
+                  // rows come one at a time: up to and including the first unanswered row (all of them once submitted)
+                  var upto = vis.length, open = -1;
+                  if (!prgDone) { vis.forEach(function (r, k) { if (open < 0 && !st.a[r.id]) { open = k; } }); if (open >= 0) { upto = open + 1; } }
+                  vis.forEach(function (r, k) {
+                    var held = k >= upto, el = rowEls[r.id];
+                    if (!held && el.classList.contains('agvo-hold') && upto0 >= 0) {      // just opened by a tap: fade in and scroll it softly into view
+                      el.classList.add('agvo-reveal');
+                      window.setTimeout(function () { try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 60);
+                    }
+                    el.classList.toggle('agvo-hold', held);
+                  });
+                  send.classList.toggle('agvo-hold', count() < vis.length);
+                  upto0 = upto;
+                }
               };
               rows.forEach(function (r, n) {
                 var row = mk('div', 'agvo-row');
