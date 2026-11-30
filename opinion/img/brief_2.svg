@@ -1,33 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280" width="480" height="280" role="img" aria-label="One goal from the owner; the AI agent plans stops, books a table, pays for parking and reroutes around traffic">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280" width="480" height="280" role="img" aria-label="One goal from the user: the AI agent plans stops, books a table, pays for parking and reroutes around traffic to avoid delays, all within the limits the user sets">
 <rect x="0" y="0" width="480" height="280" rx="18" fill="#f7f6f1"/>
-<rect x="14" y="10" width="452" height="58" rx="16" fill="#ffffff" stroke="#475569" stroke-width="2.5"/>
-<path d="M226 68 L240 82 L254 68" fill="#ffffff" stroke="#475569" stroke-width="2.5" stroke-linejoin="round"/><rect x="228" y="64" width="24" height="6" fill="#ffffff"/>
-<circle cx="40" cy="39" r="17" fill="#e5e7eb"/><circle cx="40" cy="36" r="6" fill="#475569"/><path d="M29 54 Q40 41 51 54 Z" fill="#475569"/>
-<text x="64" y="33" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1f2937" font-style="italic">"Stop by the pharmacy, find a quiet lunch spot</text>
-<text x="64" y="50" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1f2937" font-style="italic">near my 2 PM meeting, and get me there on time."</text>
-<circle cx="240" cy="104" r="19" fill="#3b6fb6"/>
-<g transform="translate(240 92) scale(0.58)"><line x1="0" y1="-8" x2="0" y2="0" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><circle cx="0" cy="-9" r="3.5" fill="#ffffff"/><rect x="-22" y="0" width="44" height="37" rx="10" fill="#ffffff"/><circle cx="-10" cy="15" r="5" fill="#3b6fb6"/><circle cx="10" cy="15" r="5" fill="#3b6fb6"/><path d="M-9 27 Q0 33 9 27" fill="none" stroke="#3b6fb6" stroke-width="2.5" stroke-linecap="round"/></g>
-<text x="266" y="109" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#3b6fb6">AI agent</text>
-<rect x="14" y="128" width="220" height="48" rx="14" fill="#ffffff" stroke="#9db8e6" stroke-width="2"/>
-<circle cx="36" cy="152.0" r="15" fill="#e3edfb"/>
-<g transform="translate(36 152.0)" fill="none" stroke="#1e4fa3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M0 10 Q-8 0 -8 -4 A8 8 0 0 1 8 -4 Q8 0 0 10 Z"/><circle cx="0" cy="-4" r="2.6" fill="#1e4fa3"/></g>
-<text x="58" y="149.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2937">Plan stops</text>
-<text x="58" y="165.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">combine your errands</text>
-<rect x="246" y="128" width="220" height="48" rx="14" fill="#ffffff" stroke="#9db8e6" stroke-width="2"/>
-<circle cx="268" cy="152.0" r="15" fill="#e3edfb"/>
-<g transform="translate(268 152.0)" stroke="#1e4fa3" stroke-width="2" stroke-linecap="round" fill="none"><path d="M-5 -8 L-5 -1 Q-5 2 -2 2 L-2 9 M-8 -8 L-8 -2 M-2 -8 L-2 -2"/><path d="M6 9 L6 -8 Q10 -5 10 1 L6 1"/></g>
-<text x="290" y="149.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2937">Book a table</text>
-<text x="290" y="165.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">quiet restaurant</text>
-<rect x="14" y="184" width="220" height="48" rx="14" fill="#ffffff" stroke="#9db8e6" stroke-width="2"/>
-<circle cx="36" cy="208.0" r="15" fill="#e3edfb"/>
-<rect x="28" y="200.0" width="16" height="16" rx="4" fill="#1e4fa3"/><path d="M33 213.0 L33 203.0 L37 203.0 Q41 203.0 41 207.0 L37 207.0" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="58" y="205.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2937">Pay for parking</text>
-<text x="58" y="221.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">find a spot and pay</text>
-<rect x="246" y="184" width="220" height="48" rx="14" fill="#ffffff" stroke="#9db8e6" stroke-width="2"/>
-<circle cx="268" cy="208.0" r="15" fill="#e3edfb"/>
-<g transform="translate(268 208.0)" fill="none" stroke="#1e4fa3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="-7" cy="7" r="2.4" fill="#1e4fa3"/><path d="M-7 4 L-7 -2 Q-7 -6 -3 -6 L4 -6"/><path d="M1 -10 L5 -6 L1 -2"/></g>
-<text x="290" y="205.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2937">Reroute around traffic</text>
-<text x="290" y="221.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">to arrive on time</text>
-<rect x="60" y="242" width="360" height="28" rx="14" fill="#e3edfb" stroke="#9db8e6" stroke-width="1.5"/>
-<text x="240" y="261" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1e4fa3" font-style="italic">One goal → plans, adapts, and acts across steps.</text>
+<rect x="14" y="8" width="452" height="58" rx="16" fill="#ffffff" stroke="#475569" stroke-width="2.5"/>
+<circle cx="40" cy="37" r="17" fill="#e5e7eb"/><circle cx="40" cy="34" r="6" fill="#475569"/><path d="M29 52 Q40 39 51 52 Z" fill="#475569"/>
+<text x="64" y="24" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#475569">You say</text>
+<text x="64" y="41" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1f2937" font-style="italic">"Stop by the pharmacy, find a quiet lunch spot</text>
+<text x="64" y="57" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1f2937" font-style="italic">near my 2 PM meeting, and help me get there on time."</text>
+<path d="M240 68 L240 83" stroke="#3b6fb6" stroke-width="3" stroke-linecap="round"/><path d="M233 77 L240 85 L247 77" fill="none" stroke="#3b6fb6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="240" cy="106" r="19" fill="#3b6fb6"/>
+<g transform="translate(240 98.895) scale(0.58)"><line x1="0" y1="-8" x2="0" y2="0" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><circle cx="0" cy="-9" r="3.5" fill="#ffffff"/><rect x="-22" y="0" width="44" height="37" rx="10" fill="#ffffff"/><circle cx="-10" cy="15" r="5" fill="#3b6fb6"/><circle cx="10" cy="15" r="5" fill="#3b6fb6"/><path d="M-9 27 Q0 33 9 27" fill="none" stroke="#3b6fb6" stroke-width="2.5" stroke-linecap="round"/></g>
+<text x="266" y="111" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#3b6fb6">AI agent</text>
+<rect x="14" y="134" width="220" height="46" rx="14" fill="#ffffff" stroke="#9db8e6" stroke-width="2"/>
+<circle cx="36" cy="157.0" r="15" fill="#e3edfb"/>
+<g transform="translate(36 157.0)" fill="none" stroke="#1e4fa3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M0 10 Q-8 0 -8 -4 A8 8 0 0 1 8 -4 Q8 0 0 10 Z"/><circle cx="0" cy="-4" r="2.6" fill="#1e4fa3"/></g>
+<text x="58" y="154.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2937">Plan stops</text>
+<text x="58" y="170.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">combine your errands</text>
+<rect x="246" y="134" width="220" height="46" rx="14" fill="#ffffff" stroke="#9db8e6" stroke-width="2"/>
+<circle cx="268" cy="157.0" r="15" fill="#e3edfb"/>
+<g transform="translate(268 157.0)" stroke="#1e4fa3" stroke-width="2" stroke-linecap="round" fill="none"><path d="M-5 -8 L-5 -1 Q-5 2 -2 2 L-2 9 M-8 -8 L-8 -2 M-2 -8 L-2 -2"/><path d="M6 9 L6 -8 Q10 -5 10 1 L6 1"/></g>
+<text x="290" y="154.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2937">Book a table</text>
+<text x="290" y="170.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">quiet restaurant</text>
+<rect x="14" y="188" width="220" height="46" rx="14" fill="#ffffff" stroke="#9db8e6" stroke-width="2"/>
+<circle cx="36" cy="211.0" r="15" fill="#e3edfb"/>
+<rect x="28" y="203.0" width="16" height="16" rx="4" fill="#1e4fa3"/><path d="M33 216.0 L33 206.0 L37 206.0 Q41 206.0 41 210.0 L37 210.0" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="58" y="208.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2937">Pay for parking</text>
+<text x="58" y="224.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">find a spot and pay</text>
+<rect x="246" y="188" width="220" height="46" rx="14" fill="#ffffff" stroke="#9db8e6" stroke-width="2"/>
+<circle cx="268" cy="211.0" r="15" fill="#e3edfb"/>
+<g transform="translate(268 211.0)" fill="none" stroke="#1e4fa3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="-7" cy="7" r="2.4" fill="#1e4fa3"/><path d="M-7 4 L-7 -2 Q-7 -6 -3 -6 L4 -6"/><path d="M1 -10 L5 -6 L1 -2"/></g>
+<text x="290" y="208.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2937">Reroute around traffic</text>
+<text x="290" y="224.0" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#475569">to avoid delays</text>
+<rect x="40" y="243" width="400" height="28" rx="14" fill="#e3edfb" stroke="#9db8e6" stroke-width="1.5"/>
+<text x="240" y="262" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1e4fa3" font-style="italic">One goal → plans, adapts, and acts within your limits.</text>
 </svg>
