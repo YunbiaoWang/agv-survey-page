@@ -107,7 +107,7 @@
           // A car's form has mode 'items': every row is a question with its own options (o, c), always laid out
           // with the options under the question. A row with w is a follow-up: it shows only while one of the rows
           // named in w has one of the listed answers, and its own answer is dropped when it hides.
-          // progressive: true (v4.0 r8, Q1 and Q11): the rows come one at a time: only the first shows at the start, the next row
+          // progressive: true (v4.0 r8: Q1 and Q11; r13: Part 3 vehicle cards CAR_*): the rows come one at a time: only the first shows at the start, the next row
           // opens (and scrolls softly into view) once the row before it is tapped, answered rows stay on show and can be changed,
           // and Submit appears when every row is answered. A form drawn again (a typed question, a reload) opens up to its next
           // unanswered row; a form already submitted comes back with every row on show.
@@ -182,9 +182,11 @@
                 '.agvo-rt { margin: 0 0 6px; }' +
                 '.agvo-lead { font-weight: 600; margin: 0 0 8px; }' +
                 '.agvo-n { color: #6e6e73; margin-right: 4px; }' +
-                // narrow: the options of a row in two equal columns under the row's text
+                // narrow: the options of a row in two equal columns under the row's text; eq keeps button heights equal across rows without text inputs
                 '.agvo-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }' +
-                '.agvo-o { appearance: none; margin: 0; padding: 6px 8px; min-height: 36px; border: 1px solid #b9b9c0; border-radius: 18px; background: #fff; color: #1d1d1f; font-size: 13px; line-height: 1.2; text-align: center; cursor: pointer; }' +
+                '.agvo-opts.agvo-eq { grid-auto-rows: 1fr; }' +
+                '.agvo-o { display: flex; flex-direction: column; align-items: center; justify-content: center; appearance: none; margin: 0; padding: 6px 8px; min-height: 36px; border: 1px solid #b9b9c0; border-radius: 18px; background: #fff; color: #1d1d1f; font-size: 13px; line-height: 1.2; text-align: center; cursor: pointer; }' +
+                '.agvo-dflt { display: block; font-size: 0.88em; line-height: 1.2; margin-top: 2px; opacity: 0.88; }' +
                 '.agvo-o.agvo-on { background: #2e6fd9; border-color: #2e6fd9; color: #fff; }' +
                 '.agvo-miss .agvo-rt { color: #b3261e; font-weight: 600; }' +
                 '.agvo-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 0; border-top: 1px solid #ececf0; }' +
@@ -362,18 +364,20 @@
               };
               var count = function () { return shown().filter(function (r) { return !!st.a[r.id]; }).length; };
               var started = false;      // false while the form is first drawn: a line opened by a tap scrolls into view, one restored does not
-              var prg = !!p.progressive && !items, prgDone = st.done.indexOf(String(p.k)) >= 0, upto0 = -1;
+              var prg = !!p.progressive, prgDone = st.done.indexOf(String(p.k)) >= 0, upto0 = -1;
               var paint = function () {
-                var vis = shown(), dropped = false, seen = 0;
+                var vis = shown(), dropped = false, seen = 0, wasHidden = {};
                 rows.forEach(function (r) {
+                  var el = rowEls[r.id];
+                  wasHidden[r.id] = el.classList.contains('agvo-off') || el.classList.contains('agvo-hold');
                   var at = vis.indexOf(r);
-                  if (r.g) { rowEls[r.id].classList.add('agvo-grp'); rowEls[r.id].classList.toggle('agvo-g1', at >= 0 && (at === 0 || vis[at - 1].g !== r.g)); }
+                  if (r.g) { el.classList.add('agvo-grp'); el.classList.toggle('agvo-g1', at >= 0 && (at === 0 || vis[at - 1].g !== r.g)); }
                   // a follow-up takes no number, unless it is marked nb: then it is numbered while on show and the questions after it follow on
-                  if (mainOnly) { if (r.w && !r.nb) { rowEls[r.id].classList.add('agvo-fu'); } else if (at >= 0) { seen += 1; } nums[r.id] = seen; }
+                  if (mainOnly) { if (r.w && !r.nb) { el.classList.add('agvo-fu'); } else if (at >= 0) { seen += 1; } nums[r.id] = seen; }
                   if (at < 0 && st.a[r.id]) { delete st.a[r.id]; dropped = true; }      // a hidden follow-up keeps no answer
-                  rowEls[r.id].classList.toggle('agvo-off', at < 0);
-                  if (at < 0) { rowEls[r.id].classList.remove('agvo-miss'); }
-                  rowEls[r.id].querySelector('.agvo-n').textContent = (mainOnly ? nums[r.id] : at + 1) + '.';
+                  el.classList.toggle('agvo-off', at < 0);
+                  if (at < 0) { el.classList.remove('agvo-miss', 'agvo-reveal'); }
+                  el.querySelector('.agvo-n').textContent = (mainOnly ? nums[r.id] : at + 1) + '.';
                 });
                 if (dropped) { save(); }
                 rows.forEach(function (r) {
@@ -407,14 +411,14 @@
                   var upto = vis.length, open = -1;
                   if (!prgDone) { vis.forEach(function (r, k) { if (open < 0 && !st.a[r.id]) { open = k; } }); if (open >= 0) { upto = open + 1; } }
                   vis.forEach(function (r, k) {
-                    var held = k >= upto, el = rowEls[r.id];
-                    if (!held && el.classList.contains('agvo-hold') && upto0 >= 0) {      // just opened by a tap: fade in and scroll it softly into view
+                    var held = k >= upto && !st.a[r.id], el = rowEls[r.id];
+                    if (!held && wasHidden[r.id] && upto0 >= 0) {      // just opened by a tap (including a conditional follow-up): fade in and scroll softly into view
                       el.classList.add('agvo-reveal');
                       window.setTimeout(function () { try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 60);
                     }
                     el.classList.toggle('agvo-hold', held);
                   });
-                  send.classList.toggle('agvo-hold', count() < vis.length);
+                  send.classList.toggle('agvo-hold', !prgDone && count() < vis.length);
                   upto0 = upto;
                 }
               };
@@ -428,7 +432,7 @@
                 row.appendChild(rt);
                 var rl = LAB(r), rc = COD(r);
                 // long options one to a line, unless the row asks for two columns (r.two: the monthly fee of a car's form)
-                var opts = mk('div', 'agvo-opts');      // every row sets its options out in two columns of equal width
+                var opts = mk('div', (!r.ot && !r.sel) ? 'agvo-opts agvo-eq' : 'agvo-opts');      // every row sets its options out in two columns of equal width
                 if (r.sel === true) {
                   var sq = mk('input', 'agvo-selq');
                   sq.type = 'text';
@@ -477,7 +481,14 @@
                   rl = [];
                 }
                 rl.forEach(function (l, m) {
-                  var b = mk('button', 'agvo-o', l);
+                  var DFLT_SUF = ' (default setting)', b;
+                  if (l.length > DFLT_SUF.length && l.slice(l.length - DFLT_SUF.length) === DFLT_SUF) {
+                    b = mk('button', 'agvo-o');
+                    b.appendChild(mk('span', '', l.slice(0, l.length - DFLT_SUF.length + 1)));
+                    b.appendChild(mk('span', 'agvo-dflt', '(default setting)'));
+                  } else {
+                    b = mk('button', 'agvo-o', l);
+                  }
                   b.type = 'button';
                   b.setAttribute('data-c', rc[m]);
                   b.setAttribute('aria-label', plain(r.text) + ': ' + l);
