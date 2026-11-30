@@ -1,31 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280" width="480" height="280" role="img" aria-label="Basic voice control only follows fixed in-car commands like play music or navigate home. An AI agent understands everyday language, learns and adapts, uses apps and services, and plans your trips and handles related tasks.">
-<rect x="0" y="0" width="480" height="280" rx="18" fill="#f7f6f1"/>
-<rect x="16" y="16" width="196" height="248" rx="16" fill="#eceff3" stroke="#cbd5e1" stroke-width="2"/>
-<text x="114" y="46" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#475569">Basic voice control</text>
-<rect x="26" y="86" width="118" height="34" rx="17" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
-<text x="85" y="108" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#475569" font-style="italic">"Play music"</text>
-<path d="M148 103 L158 103" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/><path d="M154 99 L158 103 L154 107" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="182" cy="103" r="17" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
-<g transform="translate(182 103)"><ellipse cx="-3" cy="6" rx="5" ry="3.6" fill="#475569"/><path d="M2 6 L2 -9 L9 -6" fill="none" stroke="#475569" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
-<rect x="26" y="146" width="118" height="34" rx="17" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
-<text x="85" y="168" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#475569" font-style="italic">"Navigate home"</text>
-<path d="M148 163 L158 163" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/><path d="M154 159 L158 163 L154 167" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="182" cy="163" r="17" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
-<g transform="translate(182 163)"><path d="M-7 7 L7 -7 M-1 -7 L7 -7 L7 1" fill="none" stroke="#475569" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
-<text x="114" y="236" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#475569">Fixed in-car commands only</text>
-<rect x="224" y="16" width="240" height="248" rx="16" fill="#ffffff" stroke="#3b6fb6" stroke-width="3"/>
-<text x="344" y="40" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#3b6fb6">AI agent</text>
-<g transform="translate(344 56) scale(0.7)"><line x1="0" y1="-8" x2="0" y2="0" stroke="#3b6fb6" stroke-width="3" stroke-linecap="round"/><circle cx="0" cy="-9" r="3.5" fill="#3b6fb6"/><rect x="-22" y="0" width="44" height="37" rx="10" fill="#3b6fb6"/><circle cx="-10" cy="15" r="5" fill="#ffffff"/><circle cx="10" cy="15" r="5" fill="#ffffff"/><path d="M-9 27 Q0 33 9 27" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/></g>
-<rect x="236" y="92" width="216" height="30" rx="10" fill="#f1f6fd" stroke="#9db8e6" stroke-width="1.2"/>
-<circle cx="253" cy="107" r="9" fill="#1e4fa3"/><path d="M249 107 L252 110.5 L257.5 104" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="270" y="111.5" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#1f2937">Understands everyday language</text>
-<rect x="236" y="128" width="216" height="30" rx="10" fill="#f1f6fd" stroke="#9db8e6" stroke-width="1.2"/>
-<circle cx="253" cy="143" r="9" fill="#1e4fa3"/><path d="M249 143 L252 146.5 L257.5 140" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="270" y="147.5" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#1f2937">Learns &amp; adapts</text>
-<rect x="236" y="164" width="216" height="30" rx="10" fill="#f1f6fd" stroke="#9db8e6" stroke-width="1.2"/>
-<circle cx="253" cy="179" r="9" fill="#1e4fa3"/><path d="M249 179 L252 182.5 L257.5 176" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="270" y="183.5" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#1f2937">Uses apps &amp; services</text>
-<rect x="236" y="204" width="216" height="48" rx="24" fill="#3b6fb6"/>
-<text x="344" y="224" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">Plans your trips &amp;</text>
-<text x="344" y="241" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">handles related tasks</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280" width="480" height="280" role="img" aria-label="In-car systems for non-driving tasks: Voice control vs. AI agent.">
+<rect x="0.5" y="0.5" width="479" height="279" rx="14" fill="#ffffff" stroke="#d1d5db" stroke-width="1"/>
+<text x="240" y="26" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2937">In-car systems for non-driving tasks</text>
+<rect x="152" y="38" width="154" height="228" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="312" y="38" width="154" height="228" rx="12" fill="#eef5ff" stroke="#3b6fb6" stroke-width="2"/>
+<text x="229" y="58" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="700" fill="#334155">Voice control</text>
+<text x="389" y="58" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1e4fa3">AI agent</text>
+<line x1="16" y1="68" x2="146" y2="68" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="154" y1="68" x2="304" y2="68" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="314" y1="68" x2="464" y2="68" stroke="#cbd5e1" stroke-width="1"/>
+<text x="20" y="92" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#475569">Understands</text>
+<text x="229" y="92" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#334155">Fixed commands</text>
+<text x="389" y="92" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1f2937">Everyday speech</text>
+<line x1="16" y1="106" x2="146" y2="106" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="154" y1="106" x2="304" y2="106" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="314" y1="106" x2="464" y2="106" stroke="#cbd5e1" stroke-width="1"/>
+<text x="20" y="128" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#475569">Over time</text>
+<text x="229" y="128" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#334155">Stays the same</text>
+<text x="389" y="128" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1f2937">Learns preferences</text>
+<line x1="16" y1="142" x2="146" y2="142" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="154" y1="142" x2="304" y2="142" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="314" y1="142" x2="464" y2="142" stroke="#cbd5e1" stroke-width="1"/>
+<text x="20" y="164" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#475569">Uses</text>
+<text x="229" y="164" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#334155">Car features only</text>
+<text x="389" y="164" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1f2937">Car features + apps</text>
+<line x1="16" y1="178" x2="146" y2="178" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="154" y1="178" x2="304" y2="178" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="314" y1="178" x2="464" y2="178" stroke="#cbd5e1" stroke-width="1"/>
+<text x="20" y="193" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" fill="#475569">Fuel, battery,</text>
+<text x="20" y="208" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" fill="#475569">or maintenance</text>
+<text x="229" y="200" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#334155">Checked by you</text>
+<text x="389" y="200" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1f2937">Monitored for you</text>
+<line x1="16" y1="216" x2="146" y2="216" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="154" y1="216" x2="304" y2="216" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="314" y1="216" x2="464" y2="216" stroke="#9db8e6" stroke-width="1.5"/>
+<text x="20" y="245" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1f2937">What it does</text>
+<rect x="158" y="222" width="142" height="38" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="229" y="238" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" fill="#334155">One command</text>
+<text x="229" y="253" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" fill="#334155">at a time</text>
+<rect x="318" y="222" width="142" height="38" rx="9" fill="#ffffff" stroke="#3b6fb6" stroke-width="1.5"/>
+<text x="389" y="238" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" fill="#1e4fa3">Multi-step tasks</text>
+<text x="389" y="253" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" fill="#1e4fa3">from one request</text>
 </svg>

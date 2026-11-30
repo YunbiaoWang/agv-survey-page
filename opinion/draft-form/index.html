@@ -203,11 +203,13 @@
                 '.agvo-form .agvo-row.agvo-hold { display: none !important; }' +
                 '.agvo-submit.agvo-hold { display: none; }' +
                 '.agvo-row.agvo-reveal { animation: agvo-in 0.35s ease-out; }' +
+                '.agvo-step { color: #6e6e73; font-size: 12px; font-weight: 600; margin: 0 0 3px; }' +
+                '@media (max-width: 600px) { .agvo-step { font-size: 13px; } }' +
                 '@keyframes agvo-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }' +
-                // the visual guide
+                // the visual guide: text above image, white image background matching card images
                 '.agvo-bprog { color: #6e6e73; font-size: 13px; margin: 0 0 6px; }' +
-                '.agvo-bimg { display: block; width: 100%; height: auto; border-radius: 12px; margin: 6px 0 8px; background: #f7f6f1; }' +
-                '.agvo-bcap { margin: 0 0 10px; min-height: 2.8em; }' +
+                '.agvo-bimg { display: block; width: 100%; max-width: 440px; height: auto; border-radius: 12px; margin: 6px 0 10px; background: #ffffff; }' +
+                '.agvo-bcap { margin: 4px 0 6px; line-height: 1.45; }' +
                 '.agvo-bframe.agvo-reveal { animation: agvo-in 0.35s ease-out; }' +
                 '.agvo-bfoot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px 0 0; border-top: 1px solid #ececf0; }' +
                                 '.agvo-bnext { appearance: none; margin: 0; padding: 9px 20px; min-height: 40px; border: 0; border-radius: 10px; background: #1d1d1f; color: #fff; font-size: 14px; cursor: pointer; }' +
@@ -286,8 +288,8 @@
                   im.src = r.img || '';
                   im.alt = plain(r.alt || '');
                   rich(cp, r.text);
-                  f.appendChild(im);
                   f.appendChild(cp);
+                  f.appendChild(im);
                   return f;
                 });
                 var stop = function () { if (timer) { window.clearInterval(timer); timer = null; } };
@@ -365,6 +367,8 @@
               var count = function () { return shown().filter(function (r) { return !!st.a[r.id]; }).length; };
               var started = false;      // false while the form is first drawn: a line opened by a tap scrolls into view, one restored does not
               var prg = !!p.progressive, prgDone = st.done.indexOf(String(p.k)) >= 0, upto0 = -1;
+              var totalMain = rows.filter(function (r) { return !(r.w && !r.nb); }).length;
+              var stepEls = {};
               var paint = function () {
                 var vis = shown(), dropped = false, seen = 0, wasHidden = {};
                 rows.forEach(function (r) {
@@ -377,7 +381,15 @@
                   if (at < 0 && st.a[r.id]) { delete st.a[r.id]; dropped = true; }      // a hidden follow-up keeps no answer
                   el.classList.toggle('agvo-off', at < 0);
                   if (at < 0) { el.classList.remove('agvo-miss', 'agvo-reveal'); }
-                  el.querySelector('.agvo-n').textContent = (mainOnly ? nums[r.id] : at + 1) + '.';
+                  var numEl = el.querySelector('.agvo-n');
+                  if (prg) {
+                    numEl.style.display = 'none';
+                    if (stepEls[r.id]) {
+                      stepEls[r.id].textContent = (r.w && !r.nb) ? 'Follow-up' : ('Item ' + (mainOnly ? nums[r.id] : at + 1) + ' of ' + totalMain);
+                    }
+                  } else {
+                    numEl.textContent = (mainOnly ? nums[r.id] : at + 1) + '.';
+                  }
                 });
                 if (dropped) { save(); }
                 rows.forEach(function (r) {
@@ -405,7 +417,12 @@
                   if (!on && r.ot.req && warn.textContent === r.ot.err) { warn.textContent = ''; rowEls[r.id].classList.remove('agvo-miss'); }
                   if (on && !was && started) { try { otEls[r.id].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
                 });
-                prog.textContent = count() + ' of ' + vis.length + ' answered';
+                if (prg) {
+                  var mainDone = vis.filter(function (r) { return !(r.w && !r.nb) && !!st.a[r.id]; }).length;
+                  prog.textContent = mainDone + ' of ' + totalMain + ' answered';
+                } else {
+                  prog.textContent = count() + ' of ' + vis.length + ' answered';
+                }
                 if (prg) {
                   // rows come one at a time: up to and including the first unanswered row (all of them once submitted)
                   var upto = vis.length, open = -1;
@@ -426,6 +443,7 @@
                 var row = mk('div', 'agvo-row');
                 // r.lead: a line above the row that opens a group of rows (v4: "How much do you agree or disagree?" above the three statements of a vehicle)
                 if (r.lead) { row.appendChild(rich(mk('div', 'agvo-lead'), r.lead)); }
+                if (prg) { stepEls[r.id] = mk('div', 'agvo-step'); row.appendChild(stepEls[r.id]); }
                 var rt = mk('div', 'agvo-rt');
                 rt.appendChild(mk('span', 'agvo-n', (n + 1) + '.'));
                 rich(rt, r.text);
@@ -605,7 +623,7 @@
             '.vfrc-message--extension-agvo_form, .vfrc-message--extension-agvo_form button { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }' +
             '.vfrc-message .markdown ol, .vfrc-message .markdown ul { margin: 4px 0; padding-left: 22px; }' +
             // Inline code (the backtick words that tell the cars apart) shows as a light highlight, not a code box.
-            '.vfrc-message .markdown img { display: block; width: 100%; max-width: 420px; height: auto; margin: 6px 0; border-radius: 12px; }' +
+            '.vfrc-message .markdown img { display: block; width: 100%; max-width: 440px; height: auto; margin: 6px 0; border-radius: 12px; background: #ffffff; }' +
             '.vfrc-message .markdown code { font-family: inherit; font-size: inherit; background: #fff3bf; color: #1d1d1f; padding: 0 1px; border-radius: 3px; border: 0; }' +
             // Phone width: messages and buttons one step larger (16px instead of the widget's 14px).
             '@media (max-width: 600px) { .vfrc-message, .vfrc-message .markdown, .vfrc-button { font-size: 16px; line-height: 1.45; } }' +
