@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280" width="480" height="280" role="img" aria-label="Basic voice commands only follow fixed in-car commands like play music or navigate home. An AI agent understands everyday language, learns and adapts, uses apps and services, and plans your trips and handles related tasks.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280" width="480" height="280" role="img" aria-label="Basic voice control only follows fixed in-car commands like play music or navigate home. An AI agent understands everyday language, learns and adapts, uses apps and services, and plans your trips and handles related tasks.">
 <rect x="0" y="0" width="480" height="280" rx="18" fill="#f7f6f1"/>
 <rect x="16" y="16" width="196" height="248" rx="16" fill="#eceff3" stroke="#cbd5e1" stroke-width="2"/>
-<text x="114" y="46" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#475569">Basic voice</text>
+<text x="114" y="46" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#475569">Basic voice control</text>
 <rect x="26" y="86" width="118" height="34" rx="17" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
 <text x="85" y="108" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#475569" font-style="italic">"Play music"</text>
 <path d="M148 103 L158 103" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/><path d="M154 99 L158 103 L154 107" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
