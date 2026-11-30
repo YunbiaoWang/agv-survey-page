@@ -179,10 +179,9 @@
                 '.agvo-bprog { color: #6e6e73; font-size: 13px; margin: 0 0 6px; }' +
                 '.agvo-bimg { display: block; width: 100%; height: auto; border-radius: 12px; margin: 6px 0 8px; background: #f7f6f1; }' +
                 '.agvo-bcap { margin: 0 0 10px; min-height: 2.8em; }' +
-                '.agvo-bfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 0; border-top: 1px solid #ececf0; }' +
-                '.agvo-bback { appearance: none; margin: 0; padding: 9px 18px; min-height: 40px; border: 1px solid #b9b9c0; border-radius: 10px; background: #fff; color: #1d1d1f; font-size: 14px; cursor: pointer; }' +
-                '.agvo-bback[disabled] { visibility: hidden; }' +
-                '.agvo-bnext { appearance: none; margin: 0; padding: 9px 20px; min-height: 40px; border: 0; border-radius: 10px; background: #1d1d1f; color: #fff; font-size: 14px; cursor: pointer; }' +
+                '.agvo-bframe.agvo-reveal { animation: agvo-in 0.35s ease-out; }' +
+                '.agvo-bfoot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px 0 0; border-top: 1px solid #ececf0; }' +
+                                '.agvo-bnext { appearance: none; margin: 0; padding: 9px 20px; min-height: 40px; border: 0; border-radius: 10px; background: #1d1d1f; color: #fff; font-size: 14px; cursor: pointer; }' +
                 '.agvo-bnext[disabled] { background: #c7c7cc; cursor: default; }' +
                 '.agvo-bnext.agvo-off { display: none; }' +
                 '.agvo-items .agvo-rt { margin-bottom: 8px; }' +
@@ -199,7 +198,7 @@
                 '.agvo-locked .agvo-ot { color: #515154; background: #f5f5f7; border-color: #e3e3e8; }' +
                 // wide enough for a grid: one line per row, the scale as column headings, round marks to tap
                 // phone width: one step larger, like the chat messages around the form
-                '@media (max-width: 600px) { .agvo-form { font-size: 16px; } .agvo-bprog { font-size: 14px; } .agvo-bback, .agvo-bnext { font-size: 16px; } .agvo-o { font-size: 15px; } .agvo-prog, .agvo-warn { font-size: 14px; } .agvo-submit { font-size: 16px; } }' +
+                '@media (max-width: 600px) { .agvo-form { font-size: 16px; } .agvo-bprog { font-size: 14px; } .agvo-bnext { font-size: 16px; } .agvo-o { font-size: 15px; } .agvo-prog, .agvo-warn { font-size: 14px; } .agvo-submit { font-size: 16px; } }' +
                 '@container (min-width: 560px) {' +
                 '  .agvo-form:not(.agvo-items) .agvo-head { display: grid; grid-template-columns: var(--agvo-cols); column-gap: 16px; align-items: end; padding: 8px 0 10px; font-size: 12.5px; line-height: 1.25; color: #515154; text-align: center; }' +
                 '  .agvo-form:not(.agvo-items) .agvo-head span { overflow-wrap: break-word; }' +
@@ -230,34 +229,38 @@
               String(p.title || '').split(String.fromCharCode(10)).forEach(function (line, k) { if (k) { ttlEl.appendChild(document.createElement('br')); } rich(ttlEl, line); });
               box.appendChild(ttlEl);
               if (p.mode === 'brief') {
+                // r10: the frames stack downward. Frame 1 is on show at once; Next fades the next frame in below the ones already read
+                // (they stay on show), and each new frame holds its button for p.hold seconds. A frame is released once its hold has run;
+                // released frames are kept (st.seen), so a reload or a redrawn form shows every released frame up to the next locked one
+                // without a new wait. No Back button. A finished guide shows all frames read-only with no button.
                 var N = rows.length, hold = Math.max(0, Number(p.hold) || 0), at = 0, timer = null;
                 var bdone = st.done.indexOf(String(p.k)) >= 0;
                 if (!st.seen) { st.seen = {}; }
-                var bprog = mk('div', 'agvo-bprog'), bimg = mk('img', 'agvo-bimg'), bcap = mk('div', 'agvo-bcap');
-                var bback = mk('button', 'agvo-bback', 'Back'), bnext = mk('button', 'agvo-bnext', 'Next'), bfoot = mk('div', 'agvo-bfoot');
-                bback.type = 'button';
+                var bprog = mk('div', 'agvo-bprog'), bstack = mk('div', 'agvo-bstack'), bnext = mk('button', 'agvo-bnext', 'Next'), bfoot = mk('div', 'agvo-bfoot');
                 bnext.type = 'button';
-                bimg.setAttribute('draggable', 'false');
                 box.insertBefore(bprog, ttlEl);
-                box.appendChild(bimg);
-                box.appendChild(bcap);
-                bfoot.appendChild(bback);
+                box.appendChild(bstack);
                 bfoot.appendChild(bnext);
                 box.appendChild(bfoot);
-                rows.forEach(function (r) { if (r.img) { var pre = new Image(); pre.src = r.img; } });      // the next frames load while the first is read
+                var frames = rows.map(function (r) {
+                  var f = mk('div', 'agvo-bframe'), im = mk('img', 'agvo-bimg'), cp = mk('div', 'agvo-bcap');
+                  im.setAttribute('draggable', 'false');
+                  im.src = r.img || '';
+                  im.alt = plain(r.alt || '');
+                  rich(cp, r.text);
+                  f.appendChild(im);
+                  f.appendChild(cp);
+                  return f;
+                });
                 var stop = function () { if (timer) { window.clearInterval(timer); timer = null; } };
                 var released = function (r) { return bdone || !!st.seen[r.id]; };
+                var shownTo = function (k) { for (var j = frames.length; j <= k; j++) { } while (bstack.childNodes.length <= k) { bstack.appendChild(frames[bstack.childNodes.length]); } };
                 var bpaint = function () {
                   var r = rows[at], last = at === N - 1;
                   stop();
                   bprog.textContent = 'Step ' + (at + 1) + ' of ' + N + ' \u00b7 ' + (p.prog || 'Quick visual guide');
-                  bimg.src = r.img || '';
-                  bimg.alt = plain(r.alt || '');
-                  bcap.textContent = '';
-                  rich(bcap, r.text);
-                  bback.disabled = at === 0;
                   var word = last ? 'Continue' : 'Next';
-                  bnext.classList.toggle('agvo-off', last && bdone);      // a guide already finished is read-only: no second Continue
+                  bfoot.style.display = bdone ? 'none' : '';      // a guide already finished is read-only: no button
                   if (released(r)) { bnext.disabled = false; bnext.textContent = word; return; }
                   var left = hold;
                   bnext.disabled = true;
@@ -272,11 +275,17 @@
                     bnext.textContent = word;
                   }, 1000);
                 };
-                bback.onclick = function () { if (at > 0) { at -= 1; bpaint(); } };
                 bnext.onclick = function () {
                   var r = rows[at];
                   if (!released(r)) { return; }
-                  if (at < N - 1) { at += 1; bpaint(); return; }
+                  if (at < N - 1) {
+                    at += 1;
+                    shownTo(at);
+                    frames[at].classList.add('agvo-reveal');
+                    try { frames[at].scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+                    bpaint();
+                    return;
+                  }
                   if (bdone) { return; }
                   var answers = {};
                   rows.forEach(function (x) { answers[x.id] = { c: 'S', t: st.seen[x.id] || Date.now() }; });
@@ -284,18 +293,20 @@
                   save();
                   bdone = true;
                   stop();
-                  bnext.classList.add('agvo-off');
+                  bfoot.style.display = 'none';
                   window.voiceflow.chat.interact({ type: 'event', payload: { event: { name: 'agvo_form_submit', form: p.id, k: p.k, answers: answers, shown: t0, sent: Date.now() }, label: 'Viewed the visual guide' } });
                 };
-                if (bdone) { at = N - 1; }
+                // where to start: a finished guide shows every frame; otherwise every released frame and the first one still locked
+                if (bdone) { at = N - 1; } else { while (at < N - 1 && released(rows[at])) { at += 1; } }
+                shownTo(at);
+                rows.forEach(function (r) { if (r.img) { var pre = new Image(); pre.src = r.img; } });      // the next frames load while the first is read
                 bpaint();
                 window.__agvoForms = window.__agvoForms || {};
                 if (window.__agvoForms[p.id]) { try { window.__agvoForms[p.id](); } catch (e) {} }
-                window.__agvoForms[p.id] = function () { bdone = true; stop(); bnext.classList.toggle('agvo-off', at === N - 1); };
+                window.__agvoForms[p.id] = function () { bdone = true; stop(); bfoot.style.display = 'none'; };
                 o.element.appendChild(box);
                 return;
-              }
-              var head = mk('div', 'agvo-head');
+              }              var head = mk('div', 'agvo-head');
               head.appendChild(mk('span', '', ''));
               labels.forEach(function (l) { head.appendChild(mk('span', '', l)); });
               box.appendChild(head);
