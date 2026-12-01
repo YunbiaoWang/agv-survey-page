@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Survey on Vehicles with an AI Agent - HMTS Lab, McGill University (v4.0, draft)</title>
+<title>Survey on Cars with an AI Agent - HMTS Lab, McGill University (form trial, draft)</title>
 <style>
   :root { color-scheme: light; }
   html, body { height: 100%; }
@@ -63,7 +63,7 @@
   if (!pid) {
     try { pid = window.localStorage.getItem('agvo_anon_id') || ''; } catch (e) {}
     if (!pid) {
-      pid = 'op4-test-' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+      pid = 'anon-' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
       try { window.localStorage.setItem('agvo_anon_id', pid); } catch (e) {}
     }
   }
@@ -93,13 +93,11 @@
               prolific_pid: q.get('PROLIFIC_PID') || '',
               study_id: q.get('STUDY_ID') || '',
               session_id: q.get('SESSION_ID') || '',
-              device: dev,
-              country: q.get('country') || ''
+              device: dev
             }
           }
         },
         assistant: {
-          title: 'Survey on Vehicles with an AI Agent',
           // Form trial: a rows group (one lead-in, several rows on one scale) drawn as ONE form. The workflow sends
           // the custom trace agvo_form { id, k, title, labels, codes, rows: [{ id, text }] } and waits; Submit sends
           // back one event with the code and the tap time of every row. What has been tapped is kept in this
@@ -203,8 +201,8 @@
                 '.agvo-form .agvo-row.agvo-hold { display: none !important; }' +
                 '.agvo-submit.agvo-hold { display: none; }' +
                 '.agvo-row.agvo-reveal { animation: agvo-in 0.35s ease-out; }' +
-                '.agvo-step { color: #6e6e73; font-size: 12px; font-weight: 600; margin: 0 0 3px; }' +
-                '@media (max-width: 600px) { .agvo-step { font-size: 13px; } }' +
+                '.agvo-step { display: inline-block; color: #475569; background: #f1f5f9; border-radius: 6px; padding: 1px 6px; font-size: 11.5px; font-weight: 600; margin-right: 7px; vertical-align: baseline; }' +
+                '@media (max-width: 600px) { .agvo-step { font-size: 12.5px; } }' +
                 '@keyframes agvo-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }' +
                 // the visual guide: text above image, white image background matching card images
                 '.agvo-bprog { color: #6e6e73; font-size: 13px; margin: 0 0 6px; }' +
@@ -443,8 +441,8 @@
                 var row = mk('div', 'agvo-row');
                 // r.lead: a line above the row that opens a group of rows (v4: "How much do you agree or disagree?" above the three statements of a vehicle)
                 if (r.lead) { row.appendChild(rich(mk('div', 'agvo-lead'), r.lead)); }
-                if (prg) { stepEls[r.id] = mk('div', 'agvo-step'); row.appendChild(stepEls[r.id]); }
                 var rt = mk('div', 'agvo-rt');
+                if (prg) { stepEls[r.id] = mk('span', 'agvo-step'); rt.appendChild(stepEls[r.id]); }
                 rt.appendChild(mk('span', 'agvo-n', (n + 1) + '.'));
                 rich(rt, r.text);
                 row.appendChild(rt);
