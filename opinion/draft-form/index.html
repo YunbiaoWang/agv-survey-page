@@ -173,7 +173,7 @@
               var mk = function (tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text !== undefined) { e.textContent = text; } return e; };
 
               var box = mk('div', items ? 'agvo-form agvo-items' : 'agvo-form');
-              box.style.setProperty('--agvo-cols', 'minmax(0, 2fr) repeat(' + labels.length + ', minmax(0, 1fr))');
+              box.style.setProperty('--agvo-cols', (labels.length <= 3 ? 'minmax(0, 1.35fr)' : 'minmax(0, 2fr)') + ' repeat(' + labels.length + ', minmax(0, 1fr))');
               var css = mk('style');
               css.textContent =
                 '.agvo-form { container-type: inline-size; box-sizing: border-box; width: 100%; font-size: 14px; line-height: 1.4; color: #1d1d1f; background: #fff; border: 1px solid #d2d2d7; border-radius: 12px; padding: 12px; }' +
@@ -191,6 +191,7 @@
                 '.agvo-opts.agvo-eq { grid-auto-rows: 1fr; }' +
                 '.agvo-o { display: flex; flex-direction: column; align-items: center; justify-content: center; appearance: none; margin: 0; padding: 6px 8px; min-height: 36px; border: 1px solid #b9b9c0; border-radius: 18px; background: #fff; color: #1d1d1f; font-size: 13px; line-height: 1.2; text-align: center; cursor: pointer; }' +
                 '.agvo-dflt { display: block; font-size: 0.88em; line-height: 1.2; margin-top: 2px; opacity: 0.88; }' +
+                '.agvo-dflt-tag { display: inline-block; margin-top: 4px; padding: 1px 7px; border-radius: 999px; background: #eef5ff; color: #1e4fa3; border: 1px solid #bfdbfe; font-size: 11px; font-weight: 600; line-height: 1.3; }' +
                 '.agvo-o.agvo-on { background: #2e6fd9; border-color: #2e6fd9; color: #fff; }' +
                 '.agvo-miss .agvo-rt { color: #b3261e; font-weight: 600; }' +
                 '.agvo-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 0; border-top: 1px solid #ececf0; }' +
@@ -352,7 +353,17 @@
                 return;
               }              var head = mk('div', 'agvo-head');
               head.appendChild(mk('span', '', ''));
-              labels.forEach(function (l) { head.appendChild(mk('span', '', l)); });
+              labels.forEach(function (l) {
+                var DFLT_SUF = ' (default setting)', sp = mk('span');
+                if (l.length > DFLT_SUF.length && l.slice(l.length - DFLT_SUF.length) === DFLT_SUF) {
+                  sp.appendChild(mk('span', '', l.slice(0, l.length - DFLT_SUF.length)));
+                  sp.appendChild(document.createElement('br'));
+                  sp.appendChild(mk('span', 'agvo-dflt-tag', '(default setting)'));
+                } else {
+                  sp.textContent = l;
+                }
+                head.appendChild(sp);
+              });
               box.appendChild(head);
 
               var rowEls = {}, otEls = {}, selEls = {}, locked = false, nums = {};
