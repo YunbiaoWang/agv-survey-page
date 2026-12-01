@@ -1,29 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 312" width="480" height="312" role="img" aria-label="Two types of in-vehicle agents: Fixed-command agent vs. AI agent.">
 <rect x="0.5" y="0.5" width="479" height="311" rx="14" fill="#ffffff" stroke="#d1d5db" stroke-width="1"/>
-<text x="240" y="26" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2937">Two types of in-vehicle agents</text>
+<text x="240" y="26" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2937">Two types of in-vehicle agents</text>
 <rect x="14" y="38" width="221" height="260" rx="12" fill="#f1f5f9"/>
 <rect x="245" y="38" width="221" height="260" rx="12" fill="#eef5ff"/>
 <path d="M14 50 A12 12 0 0 1 26 38 H223 A12 12 0 0 1 235 50 V70 H14 Z" fill="#475569"/>
 <path d="M245 50 A12 12 0 0 1 257 38 H454 A12 12 0 0 1 466 50 V70 H245 Z" fill="#1e4fa3"/>
 <rect x="14" y="38" width="221" height="260" rx="12" fill="none" stroke="#475569" stroke-width="1.8"/>
 <rect x="245" y="38" width="221" height="260" rx="12" fill="none" stroke="#1e4fa3" stroke-width="1.8"/>
-<text x="124.5" y="59" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#ffffff">Fixed-command agent</text>
-<text x="355.5" y="59" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#ffffff">AI agent</text>
-<text x="124.5" y="92" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1e293b">Understands fixed commands</text>
-<text x="124.5" y="112" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="500" fill="#475569">e.g., "Turn up the heat"</text>
-<text x="124.5" y="128" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="500" fill="#475569">or "Play music"</text>
-<text x="355.5" y="92" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1e4fa3">Understands everyday speech</text>
-<text x="355.5" y="112" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="500" fill="#334155">e.g., "Find a quiet lunch spot</text>
-<text x="355.5" y="128" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="500" fill="#334155">near my meeting"</text>
+<text x="124.5" y="59" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">Fixed-command agent</text>
+<text x="355.5" y="59" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">AI agent</text>
+<text x="124.5" y="92" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1e293b">Understands fixed commands</text>
+<text x="124.5" y="112" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="500" fill="#475569">e.g., "Turn up the heat"</text>
+<text x="124.5" y="128" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="500" fill="#475569">or "Play music"</text>
+<text x="355.5" y="92" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1e4fa3">Understands everyday language</text>
+<text x="355.5" y="112" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="500" fill="#334155">e.g., "Find a quiet lunch spot</text>
+<text x="355.5" y="128" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="500" fill="#334155">near my meeting"</text>
 <line x1="24" y1="146" x2="225" y2="146" stroke="#cbd5e1" stroke-width="1"/>
 <line x1="255" y1="146" x2="456" y2="146" stroke="#cbd5e1" stroke-width="1"/>
-<text x="124.5" y="174" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1e293b">Controls vehicle features</text>
-<text x="124.5" y="195" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="500" fill="#475569">e.g., music, temperature, seats</text>
-<text x="355.5" y="174" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1e293b">Controls vehicle features</text>
-<text x="355.5" y="195" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="500" fill="#475569">e.g., music, temperature, seats</text>
+<text x="124.5" y="174" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1e293b">Controls vehicle features</text>
+<text x="124.5" y="195" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="500" fill="#475569">e.g., music, temperature, seats</text>
+<text x="355.5" y="174" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1e293b">Controls vehicle features</text>
+<text x="355.5" y="195" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="500" fill="#475569">e.g., music, temperature, seats</text>
 <line x1="255" y1="220" x2="456" y2="220" stroke="#cbd5e1" stroke-width="1"/>
-<text x="355.5" y="240" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1e4fa3">Plans trips &amp; handles</text>
-<text x="355.5" y="256" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1e4fa3">related tasks</text>
-<text x="355.5" y="274" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="500" fill="#334155">e.g., plans stops, books a table,</text>
-<text x="355.5" y="289" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="500" fill="#334155">pays for parking</text>
+<text x="355.5" y="240" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1e4fa3">Plans trips &amp; handles</text>
+<text x="355.5" y="256" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1e4fa3">related tasks</text>
+<text x="355.5" y="274" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="500" fill="#334155">e.g., plans stops, books a table,</text>
+<text x="355.5" y="289" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="500" fill="#334155">pays for parking</text>
 </svg>
