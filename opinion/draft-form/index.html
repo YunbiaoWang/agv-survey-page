@@ -82,7 +82,11 @@
   else if (/Mobi|iPhone|iPod|Android/i.test(ua) || (touch && shortSide > 0 && shortSide < 600)) { dev = 'phone'; }
   document.getElementById('who').textContent = 'Session ' + pid;
 
-  (function (d, t) {
+  // The widget is started by launchWidget(), called once the page is active and visible and this tab owns the
+  // session (see the guards below the loader).
+  function launchWidget() {
+    var d = document, t = 'script';
+    clearEndedSession();
     var v = d.createElement(t), s = d.getElementsByTagName(t)[0];
     v.onload = function () {
       window.voiceflow.chat.load({
@@ -659,7 +663,189 @@
     v.src = 'https://cdn.voiceflow.com/widget-next/bundle.mjs';
     v.type = 'text/javascript';
     s.parentNode.insertBefore(v, s);
-  })(document, 'script');
+  }
+
+  // ---- Session guards (agv-launch-guard) -------------------------------------------------------------------------
+  // A Voiceflow launch for a user ID that already has a live session expires that session ("Chat has ended").
+  // So a launch must come only from one visible tab, and never from a stored chat that has already ended.
+  var PROJECT_ID = '6aa7349f130c224030db4c18';
+  var SESSION_KEY = 'voiceflow-session-' + PROJECT_ID;
+  // Closing lines of the survey; a stored chat that shows one of them finished normally.
+  var DONE_RE = /Thank you for taking part|did not consent, the study will not continue|close things here|submissions\/complete/i;
+  var LOCK_KEY = 'agvt_lock_' + ENV + '_' + pid;
+  var CHAN = 'agvt_chan_' + ENV + '_' + pid;
+  var STALE_MS = 6000, BEAT_MS = 2000;
+  var tabId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  var chan = null, beat = null, paused = false, started = false;
+  try { if (typeof BroadcastChannel === 'function') { chan = new BroadcastChannel(CHAN); } } catch (e) { chan = null; }
+
+  function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+  function post(m) { if (chan) { try { m.from = tabId; chan.postMessage(m); } catch (e) {} } }
+  function readLock() { try { var o = JSON.parse(lsGet(LOCK_KEY) || 'null'); return (o && o.id) ? o : null; } catch (e) { return null; } }
+  function writeLock() { lsSet(LOCK_KEY, JSON.stringify({ id: tabId, t: Date.now() })); }
+  function holds() { var l = readLock(); return !!l && l.id === tabId; }
+  function releaseLock() { if (holds()) { lsDel(LOCK_KEY); } }
+  function startBeat() {
+    writeLock();
+    if (beat) { clearInterval(beat); }
+    beat = setInterval(function () { if (!paused && holds()) { writeLock(); } }, BEAT_MS);
+  }
+  function stopBeat() { if (beat) { clearInterval(beat); beat = null; } }
+
+  // A stored chat whose status is ENDED is never resumed by the widget (it shows "Chat has ended" and the start
+  // button is hidden here), so a reload in this browser stays stuck. Drop it unless the survey finished normally.
+  function endedUnfinished(raw) {
+    if (!raw) { return false; }
+    try {
+      var o = JSON.parse(raw);
+      return !!o && o.status === 'ENDED' && !DONE_RE.test(raw);
+    } catch (e) { return true; }
+  }
+  function clearEndedSession() { if (endedUnfinished(lsGet(SESSION_KEY))) { lsDel(SESSION_KEY); } }
+
+  function box() {
+    var host = document.getElementById('vf');
+    var old = document.getElementById('agvt-panel');
+    if (old) { old.parentNode.removeChild(old); }
+    var el = document.createElement('div');
+    el.id = 'agvt-panel';
+    el.setAttribute('style', 'box-sizing:border-box;padding:28px 22px;max-width:520px;margin:0 auto;text-align:center;color:#1d1d1f;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif');
+    host.appendChild(el);
+    return el;
+  }
+  function btn(label, primary, fn) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.setAttribute('style', 'margin:6px;padding:10px 18px;border-radius:10px;font:inherit;cursor:pointer;border:1px solid #0071e3;' + (primary ? 'background:#0071e3;color:#fff' : 'background:#fff;color:#0071e3'));
+    b.onclick = fn;
+    return b;
+  }
+  function msg(text) { var p = document.createElement('p'); p.textContent = text; p.style.margin = '0 0 12px'; return p; }
+
+  // Another tab of this browser already runs the survey for this ID: ask before launching here.
+  function showConflict() {
+    var el = box();
+    el.setAttribute('data-agvt', 'conflict');
+    el.appendChild(msg('This survey is already open in another tab or window of this browser.'));
+    el.appendChild(msg('Opening it here would end the session in that tab.'));
+    el.appendChild(btn('Go back to the other tab', true, function () {
+      post({ type: 'focus' });
+      try { window.close(); } catch (e) {}
+      setTimeout(function () { el.appendChild(msg('Please switch to your other tab. You can close this one.')); }, 300);
+    }));
+    el.appendChild(btn('Continue in this tab', false, function () { takeOver(); }));
+  }
+  // This tab lost the session to another tab: stop heartbeating and offer to take it back.
+  function pauseHere() {
+    if (paused) { return; }
+    paused = true;
+    stopBeat();
+    var el = box();
+    el.setAttribute('data-agvt', 'paused');
+    el.setAttribute('style', el.getAttribute('style') + ';position:absolute;inset:0;background:#fff;z-index:2147483000');
+    el.appendChild(msg('The survey is now running in another tab, so it is paused here.'));
+    el.appendChild(btn('Continue in this tab', true, function () { window.location.reload(); }));
+    document.getElementById('vf').style.position = 'relative';
+  }
+  function takeOver() {
+    var el = document.getElementById('agvt-panel');
+    if (el) { el.parentNode.removeChild(el); }
+    startBeat();
+    post({ type: 'takeover' });
+    setTimeout(begin, 350);
+  }
+  function begin() {
+    if (started) { return; }
+    started = true;
+    startBeat();
+    launchWidget();
+    watchEnded();
+  }
+
+  // Mid-session "Chat has ended" without a closing message: offer a clean reconnect.
+  function watchEnded() {
+    var shown = false;
+    setInterval(function () {
+      if (shown || paused) { return; }
+      var html = '';
+      try {
+        var root = (window.voiceflow && window.voiceflow.chat && window.voiceflow.chat._shadowRoot) || document.getElementById('vf');
+        html = (root && root.innerHTML) || '';
+      } catch (e) {}
+      var raw = lsGet(SESSION_KEY) || '';
+      var ended = /Chat has ended/i.test(html) || /"status"\s*:\s*"ENDED"/.test(raw);
+      if (!ended || DONE_RE.test(html) || DONE_RE.test(raw)) { return; }
+      shown = true;
+      var bar = document.createElement('div');
+      bar.id = 'agvt-reconnect';
+      bar.setAttribute('style', 'position:fixed;left:0;right:0;bottom:0;z-index:2147483600;box-sizing:border-box;padding:10px 14px;background:#fff8e1;border-top:1px solid #f0d58a;color:#1d1d1f;text-align:center;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif');
+      bar.appendChild(document.createTextNode('Connection closed. '));
+      var b = btn('Reconnect', true, function () { lsDel(SESSION_KEY); releaseLock(); window.location.reload(); });
+      b.style.padding = '4px 12px';
+      bar.appendChild(b);
+      document.body.appendChild(bar);
+    }, 1500);
+  }
+
+  if (chan) {
+    chan.onmessage = function (ev) {
+      var m = ev.data || {};
+      if (m.from === tabId) { return; }
+      if (m.type === 'ping' && started && !paused && holds()) { post({ type: 'pong' }); }
+      else if (m.type === 'takeover' && started && !paused) { pauseHere(); }
+      else if (m.type === 'focus' && started && !paused) { try { window.focus(); } catch (e) {} }
+    };
+  }
+  window.addEventListener('storage', function (ev) {
+    if (ev.key === LOCK_KEY && started && !paused && ev.newValue) {
+      try { if (JSON.parse(ev.newValue).id !== tabId) { pauseHere(); } } catch (e) {}
+    }
+  });
+  window.addEventListener('pagehide', function (ev) {
+    releaseLock();
+    stopBeat();
+    if (ev && ev.persisted) { started = false; }
+  });
+  window.addEventListener('beforeunload', releaseLock);
+  window.addEventListener('pageshow', function (ev) { if (ev && ev.persisted) { window.location.reload(); } });
+
+  // Decide at the moment the page is active and visible.
+  function tryStart() {
+    var l = readLock();
+    if (!l || l.id === tabId) { begin(); return; }
+    if (Date.now() - l.t < STALE_MS) { showConflict(); return; }
+    // The holder's timer may be throttled in a background tab: ask it directly before treating the lock as stale.
+    if (!chan) { begin(); return; }
+    var alive = false;
+    var prev = chan.onmessage;
+    chan.onmessage = function (ev) {
+      if (ev.data && ev.data.type === 'pong' && ev.data.from !== tabId) { alive = true; }
+      if (prev) { prev(ev); }
+    };
+    post({ type: 'ping' });
+    setTimeout(function () {
+      chan.onmessage = prev;
+      if (alive) { showConflict(); } else { begin(); }
+    }, 500);
+  }
+  function whenVisible() {
+    if (document.visibilityState === 'hidden') {
+      var h = function () {
+        if (document.visibilityState !== 'hidden') { document.removeEventListener('visibilitychange', h); tryStart(); }
+      };
+      document.addEventListener('visibilitychange', h);
+      return;
+    }
+    tryStart();
+  }
+  if (document.prerendering) {
+    document.addEventListener('prerenderingchange', whenVisible, { once: true });
+  } else {
+    whenVisible();
+  }
 })();
 </script>
 
