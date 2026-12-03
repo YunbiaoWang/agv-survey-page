@@ -169,6 +169,23 @@
                 if (kept && kept.a && kept.done) { st = kept; if (!st.x) { st.x = {}; } if (!st.q) { st.q = {}; } }
               } catch (e) {}
               var save = function () { try { window.localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+              // A submit counts as done (st.done) only once the agent has answered it. The page's watchdog (window.__agvtSend) sends the
+              // request and calls onAck when new agent output arrives, onFail when the send fails or no reply comes in time, onRetry when
+              // its Retry button resends. Without the watchdog the send counts as made once interact() returns without throwing.
+              var FAILMSG = "Couldn't send right now. Please tap ";
+              var pushDone = function () { if (st.done.indexOf(String(p.k)) < 0) { st.done.push(String(p.k)); } save(); };
+              var sendSafely = function (req, hooks) {
+                var cbs = {
+                  onAck: function () { pushDone(); if (hooks.onAck) { hooks.onAck(); } },
+                  onFail: function () { hooks.onFail(); },
+                  onRetry: function () { if (hooks.onRetry) { hooks.onRetry(); } }
+                };
+                if (typeof window.__agvtSend === 'function') { window.__agvtSend(req, 'form', cbs); return; }
+                try {
+                  var res = window.voiceflow.chat.interact(req);
+                  if (res && typeof res.then === 'function') { res.then(cbs.onAck, cbs.onFail); } else { cbs.onAck(); }
+                } catch (e) { cbs.onFail(); }
+              };
               // keep only answers that fit the rows and codes of this showing
               var fits = {};
               rows.forEach(function (r) { if (st.a[r.id] && COD(r).indexOf(st.a[r.id].c) >= 0) { fits[r.id] = st.a[r.id]; } });
@@ -286,9 +303,11 @@
                 var bdone = st.done.indexOf(String(p.k)) >= 0;
                 if (!st.seen) { st.seen = {}; }
                 var bprog = mk('div', 'agvo-bprog'), bstack = mk('div', 'agvo-bstack'), bnext = mk('button', 'agvo-bnext', 'Next'), bfoot = mk('div', 'agvo-bfoot');
+                var bwarn = mk('div', 'agvo-warn'), sending = false;
                 bnext.type = 'button';
                 box.insertBefore(bprog, ttlEl);
                 box.appendChild(bstack);
+                box.appendChild(bwarn);
                 bfoot.appendChild(bnext);
                 box.appendChild(bfoot);
                 var frames = rows.map(function (r) {
@@ -326,7 +345,7 @@
                 };
                 bnext.onclick = function () {
                   var r = rows[at];
-                  if (!released(r)) { return; }
+                  if (sending || !released(r)) { return; }
                   if (at < N - 1) {
                     at += 1;
                     shownTo(at);
@@ -338,12 +357,14 @@
                   if (bdone) { return; }
                   var answers = {};
                   rows.forEach(function (x) { answers[x.id] = { c: 'S', t: st.seen[x.id] || Date.now() }; });
-                  st.done.push(String(p.k));
-                  save();
-                  bdone = true;
-                  stop();
-                  bfoot.style.display = 'none';
-                  window.voiceflow.chat.interact({ type: 'event', payload: { event: { name: 'agvo_form_submit', form: p.id, k: p.k, answers: answers, shown: t0, sent: Date.now() }, label: 'Viewed the visual guide' } });
+                  sending = true;
+                  bnext.disabled = true;
+                  bwarn.textContent = '';
+                  sendSafely({ type: 'event', payload: { event: { name: 'agvo_form_submit', form: p.id, k: p.k, answers: answers, shown: t0, sent: Date.now() }, label: 'Viewed the visual guide' } }, {
+                    onAck: function () { sending = false; bdone = true; stop(); bfoot.style.display = 'none'; bwarn.textContent = ''; },
+                    onFail: function () { sending = false; bnext.disabled = false; bwarn.textContent = FAILMSG + 'Continue again.'; },
+                    onRetry: function () { sending = true; bnext.disabled = true; bwarn.textContent = ''; }
+                  });
                 };
                 // where to start: a finished guide shows every frame; otherwise every released frame and the first one still locked
                 if (bdone) { at = N - 1; } else { while (at < N - 1 && released(rows[at])) { at += 1; } }
@@ -577,6 +598,13 @@
                 box.classList.add('agvo-locked');
                 Array.prototype.forEach.call(box.querySelectorAll('button, input, select'), function (b) { b.disabled = true; });
               };
+              // a submit that failed: the form opens again with every answer kept; paint() restores the state of each row and of Submit
+              var unlock = function () {
+                locked = false;
+                box.classList.remove('agvo-locked');
+                Array.prototype.forEach.call(box.querySelectorAll('button, input, select'), function (b) { b.disabled = false; });
+                paint();
+              };
               send.onclick = function () {
                 if (locked) { return; }
                 var missing = [], vis = shown();
@@ -613,11 +641,13 @@
                     st.x[r.id] = tx;
                   }
                 });
-                st.done.push(String(p.k));
-                save();
                 lock();
                 var label = vis.map(function (r, n) { return (n + 1) + '. ' + plain(r.text) + ': ' + LAB(r)[COD(r).indexOf(answers[r.id].c)]; }).join('; ');
-                window.voiceflow.chat.interact({ type: 'event', payload: { event: { name: 'agvo_form_submit', form: p.id, k: p.k, answers: answers, shown: t0, sent: Date.now() }, label: label } });
+                sendSafely({ type: 'event', payload: { event: { name: 'agvo_form_submit', form: p.id, k: p.k, answers: answers, shown: t0, sent: Date.now() }, label: label } }, {
+                  onAck: lock,
+                  onFail: function () { unlock(); warn.textContent = FAILMSG + 'Submit again.'; },
+                  onRetry: function () { lock(); warn.textContent = ''; }
+                });
               };
 
               paint();
@@ -764,6 +794,21 @@
     startBeat();
     launchWidget();
     watchEnded();
+    watchStall();
+  }
+
+  // The chat window's DOM. widget-next sets window.voiceflow.chat._shadowRoot once it has rendered; its shadow host
+  // (#voiceflow-chat) sits in <body>, so before that, and without it, look for any shadow root under #vf or that host.
+  function getWidgetRoot() {
+    var vf = document.getElementById('vf'), i, all, host;
+    try { var c = window.voiceflow && window.voiceflow.chat; if (c && c._shadowRoot) { return c._shadowRoot; } } catch (e) {}
+    try {
+      if (vf && vf.shadowRoot) { return vf.shadowRoot; }
+      all = (vf && vf.querySelectorAll) ? vf.querySelectorAll('*') : [];
+      for (i = 0; i < all.length; i++) { if (all[i].shadowRoot) { return all[i].shadowRoot; } }
+    } catch (e) {}
+    try { host = document.getElementById('voiceflow-chat'); if (host && host.shadowRoot) { return host.shadowRoot; } } catch (e) {}
+    return vf;
   }
 
   // Mid-session "Chat has ended" without a closing message: offer a clean reconnect.
@@ -773,7 +818,7 @@
       if (shown || paused) { return; }
       var html = '';
       try {
-        var root = (window.voiceflow && window.voiceflow.chat && window.voiceflow.chat._shadowRoot) || document.getElementById('vf');
+        var root = getWidgetRoot();
         html = (root && root.innerHTML) || '';
       } catch (e) {}
       var raw = lsGet(SESSION_KEY) || '';
@@ -789,6 +834,184 @@
       bar.appendChild(b);
       document.body.appendChild(bar);
     }, 1500);
+  }
+
+  // ---- Stall watchdog (agv-stall-watch) ---------------------------------------------------------------------------
+  // The clock starts only when the participant sends something: taps a chat button (5.5 s), submits a form or the
+  // visual guide (5.5 s, through window.__agvtSend), or sends a typed message (12 s, the model needs longer). Reading,
+  // thinking and filling a form start nothing. Any new agent output (a message, new buttons, a form) stops the clock;
+  // the participant's own bubble does not. No output in time, or a transport error logged by the widget, shows a bar
+  // with Retry (resend the same action on the live session) and Reload.
+  function watchStall() {
+    var MS = { action: 5500, form: 5500, text: 12000 };
+    var TRANSPORT_RE = /Connection is not ready yet|Socket\.io|Start session timeout|Socket connection error|Failed to send interaction/i;
+    var fl = null, bar = null, attached = null;
+
+    function hasCls(el, c) { try { return (' ' + String(el.className || '') + ' ').indexOf(' ' + c + ' ') >= 0; } catch (e) { return false; } }
+    function within(el, c) { while (el) { if (hasCls(el, c)) { return el; } el = el.parentNode; } return null; }
+    // a ShadowRoot has querySelectorAll but no getElementsByClassName
+    function list(root, c) { try { return Array.prototype.slice.call(root.querySelectorAll('.' + c)); } catch (e) { return []; } }
+    function chatButtons(root) {
+      return list(root, 'vfrc-button').filter(function (b) {
+        return !within(b, 'vfrc-header') && !within(b, 'vfrc-footer__buttons') && !within(b, 'vfrc-chat-input') && !within(b, 'agvo-form');
+      });
+    }
+    // what the agent has put on screen: messages (count and text, so a streaming message counts), buttons, forms
+    function sig(root) {
+      var s = { n: 0, len: 0, btn: 0, form: 0 };
+      if (!root) { return s; }
+      list(root, 'vfrc-system-response').forEach(function (r) {
+        list(r, 'vfrc-message').forEach(function (m) {
+          var n = String(m.textContent || '').length;
+          list(m, 'agvo-form').forEach(function (f) { n -= String(f.textContent || '').length; });      // a form's own text (answered count, warning) is not agent output
+          s.n += 1; s.len += n;
+        });
+      });
+      s.btn = chatButtons(root).length;
+      s.form = list(root, 'agvo-form').length;
+      return s;
+    }
+    function finished() {
+      var html = '';
+      try { var r = getWidgetRoot(); html = (r && r.innerHTML) || ''; } catch (e) {}
+      return DONE_RE.test(html) || /Chat has ended/i.test(html) || !!document.getElementById('agvt-reconnect');
+    }
+    function hideBar() { if (bar && bar.parentNode) { bar.parentNode.removeChild(bar); } bar = null; }
+    function stop() { if (fl && fl.timer) { clearTimeout(fl.timer); fl.timer = null; } }
+    function ack() {
+      var f = fl;
+      stop();
+      hideBar();
+      fl = null;
+      if (f && f.cb && f.cb.onAck) { try { f.cb.onAck(); } catch (e) {} }
+    }
+    function showBar(text) {
+      hideBar();
+      if (paused || document.getElementById('agvt-reconnect')) { return; }
+      bar = document.createElement('div');
+      bar.id = 'agvt-stall';
+      bar.setAttribute('style', 'position:fixed;left:0;right:0;bottom:0;z-index:2147483500;box-sizing:border-box;padding:10px 14px;background:#fff8e1;border-top:1px solid #f0d58a;color:#1d1d1f;text-align:center;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif');
+      bar.appendChild(document.createTextNode(text + ' '));
+      var r = btn('Retry', true, retry);
+      r.style.padding = '4px 12px';
+      var l = btn('Reload', false, function () { releaseLock(); window.location.reload(); });
+      l.style.padding = '4px 12px';
+      bar.appendChild(r);
+      bar.appendChild(l);
+      document.body.appendChild(bar);
+    }
+    function fail(text) {
+      if (!fl || fl.failed || paused) { return; }
+      stop();
+      if (finished()) { hideBar(); fl = null; return; }      // a finished or ended chat is not a stall
+      fl.failed = true;
+      showBar(text);
+      if (fl.cb && fl.cb.onFail) { try { fl.cb.onFail("Couldn't send right now. Please tap Submit again."); } catch (e) {} }
+    }
+    function arm() {
+      stop();
+      fl.timer = setTimeout(function () { fail('No reply yet — connection may have dropped.'); }, MS[fl.kind]);
+    }
+    function start(kind, action, cb) {
+      if (paused) { return; }
+      stop();
+      hideBar();
+      fl = { kind: kind, action: action, cb: cb || null, base: sig(getWidgetRoot()), failed: false, timer: null };
+      arm();
+    }
+    function retry() {
+      var f = fl;
+      if (!f || !f.action) { hideBar(); return; }
+      hideBar();
+      f.failed = false;
+      f.base = sig(getWidgetRoot());
+      if (f.cb && f.cb.onRetry) { try { f.cb.onRetry(); } catch (e) {} }
+      arm();
+      try {
+        var res = window.voiceflow.chat.interact(f.action);
+        if (res && typeof res.catch === 'function') { res.catch(function () { fail('Connection interrupted.'); }); }
+      } catch (e) { fail('Connection interrupted.'); }
+    }
+    // the request behind a chat button: the widget stores each turn's buttons as { name, request }; Retry sends that request
+    function scan(node, label, depth) {
+      if (!node || typeof node !== 'object' || depth > 7) { return null; }
+      if (typeof node.name === 'string' && node.request && typeof node.request === 'object' && node.name.trim().toLowerCase() === label) { return node.request; }
+      var keys = Object.keys(node), i, hit;
+      for (i = 0; i < keys.length; i++) { hit = scan(node[keys[i]], label, depth + 1); if (hit) { return hit; } }
+      return null;
+    }
+    function storedRequest(label) {
+      var o, turns, i, hit;
+      try { o = JSON.parse(lsGet(SESSION_KEY) || 'null'); } catch (e) { return null; }
+      turns = (o && o.turns) || [];
+      label = String(label || '').trim().toLowerCase();
+      for (i = turns.length - 1; i >= 0; i--) {
+        if (turns[i] && turns[i].type === 'system') { hit = scan(turns[i], label, 0); if (hit) { return hit; } }
+      }
+      return null;
+    }
+    function onClick(ev) {
+      var b = within(ev.target, 'vfrc-button');
+      if (!b || b.disabled || within(b, 'vfrc-header') || within(b, 'vfrc-footer__buttons') || within(b, 'vfrc-chat-input') || within(b, 'agvo-form')) { return; }
+      var label = String(b.textContent || '').trim();
+      if (!label) { return; }
+      start('action', storedRequest(label) || { type: 'text', payload: label }, null);
+    }
+    function inputValue(root) {
+      var t = [];
+      try { t = Array.prototype.slice.call(root.querySelectorAll('textarea')); } catch (e) {}
+      for (var i = 0; i < t.length; i++) { if (!within(t[i], 'agvo-form') && String(t[i].value || '').trim()) { return String(t[i].value).trim(); } }
+      return '';
+    }
+    function onKey(ev) {
+      if (!ev || ev.key !== 'Enter' || ev.shiftKey || ev.isComposing || within(ev.target, 'agvo-form')) { return; }
+      var v = String((ev.target && ev.target.value) || '').trim();
+      if (v && String(ev.target.tagName).toLowerCase() === 'textarea') { start('text', { type: 'text', payload: v }, null); }
+    }
+    function onSend(ev) {
+      if (!within(ev.target, 'vfrc-chat-input__send')) { return; }
+      var v = inputValue(attached);
+      if (v) { start('text', { type: 'text', payload: v }, null); }
+    }
+    function tick() {
+      var root = getWidgetRoot();
+      if (root && root !== attached && root.addEventListener) {
+        attached = root;
+        try {
+          root.addEventListener('click', onClick, true);
+          root.addEventListener('click', onSend, true);
+          root.addEventListener('keydown', onKey, true);
+          if (typeof MutationObserver === 'function' && root.nodeType) { new MutationObserver(tick).observe(root, { childList: true, subtree: true, characterData: true }); }
+        } catch (e) {}
+      }
+      if (!fl) { return; }
+      if (paused || document.getElementById('agvt-reconnect')) { hideBar(); return; }
+      var cur = sig(root), b = fl.base;
+      var fresh = cur.n > b.n || cur.len > b.len || cur.form > b.form || cur.btn > b.btn;
+      b.btn = Math.min(b.btn, cur.btn);      // a tapped button leaves the screen: only buttons beyond that count as new
+      if (fresh) { ack(); }
+    }
+    // a transport error logged by the widget while a send is waiting: no need to wait out the clock
+    var realErr = window.console && window.console.error;
+    if (realErr) {
+      window.console.error = function () {
+        try {
+          if (fl && !fl.failed) {
+            var text = Array.prototype.map.call(arguments, function (a) { return (a && a.message) ? a.message : String(a); }).join(' ');
+            if (TRANSPORT_RE.test(text)) { fail('Connection interrupted.'); }
+          }
+        } catch (e) {}
+        return realErr.apply(window.console, arguments);
+      };
+    }
+    window.__agvtSend = function (req, kind, cb) {
+      start(kind === 'text' ? 'text' : 'form', req, cb);
+      try {
+        var res = window.voiceflow.chat.interact(req);
+        if (res && typeof res.catch === 'function') { res.catch(function () { fail('Connection interrupted.'); }); }
+      } catch (e) { fail('Connection interrupted.'); }
+    };
+    setInterval(tick, 250);
   }
 
   if (chan) {
