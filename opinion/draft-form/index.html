@@ -841,7 +841,8 @@
   // visual guide (5.5 s, through window.__agvtSend), or sends a typed message (12 s, the model needs longer). Reading,
   // thinking and filling a form start nothing. Any new agent output (a message, new buttons, a form) stops the clock;
   // the participant's own bubble does not. No output in time, or a transport error logged by the widget, shows a bar
-  // with Retry (resend the same action on the live session) and Reload.
+  // with Retry (resend the same action on the live session). If the retried action stalls again, the bar also shows a
+  // "Reload page" link; the retry count resets on agent output or on the next user action.
   function watchStall() {
     var MS = { action: 5500, form: 5500, text: 12000 };
     var TRANSPORT_RE = /Connection is not ready yet|Socket\.io|Start session timeout|Socket connection error|Failed to send interaction/i;
@@ -894,10 +895,19 @@
       bar.appendChild(document.createTextNode(text + ' '));
       var r = btn('Retry', true, retry);
       r.style.padding = '4px 12px';
-      var l = btn('Reload', false, function () { releaseLock(); window.location.reload(); });
-      l.style.padding = '4px 12px';
       bar.appendChild(r);
-      bar.appendChild(l);
+      if (fl && fl.retries > 0) {      // the same action stalled again after Retry: offer a quiet way out
+        var l = document.createElement('a');
+        l.href = '#';
+        l.textContent = 'Reload page';
+        l.setAttribute('style', 'margin:0 8px;color:#0071e3;text-decoration:underline;cursor:pointer;font-size:13px');
+        l.onclick = function (ev) { if (ev && ev.preventDefault) { ev.preventDefault(); } releaseLock(); window.location.reload(); return false; };
+        bar.appendChild(l);
+        var n = document.createElement('div');
+        n.textContent = 'Your answers so far are kept.';
+        n.setAttribute('style', 'margin-top:4px;font-size:12px;color:#6e6e73');
+        bar.appendChild(n);
+      }
       document.body.appendChild(bar);
     }
     function fail(text) {
@@ -916,7 +926,7 @@
       if (paused) { return; }
       stop();
       hideBar();
-      fl = { kind: kind, action: action, cb: cb || null, base: sig(getWidgetRoot()), failed: false, timer: null };
+      fl = { kind: kind, action: action, cb: cb || null, base: sig(getWidgetRoot()), failed: false, timer: null, retries: 0 };
       arm();
     }
     function retry() {
@@ -924,6 +934,7 @@
       if (!f || !f.action) { hideBar(); return; }
       hideBar();
       f.failed = false;
+      f.retries = (f.retries || 0) + 1;
       f.base = sig(getWidgetRoot());
       if (f.cb && f.cb.onRetry) { try { f.cb.onRetry(); } catch (e) {} }
       arm();
