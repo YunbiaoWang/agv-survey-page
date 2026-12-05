@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survey on Vehicles with an AI Agent - HMTS Lab, McGill University (v5.0 draft)</title>
+<style>
+  :root { color-scheme: light; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #1d1d1f; background: #f5f5f7;
+    display: flex; flex-direction: column;
+  }
+  .top {
+    flex: 0 0 auto; width: 100%; max-width: 720px; margin: 0 auto; box-sizing: border-box;
+    padding: 6px 16px; display: flex; justify-content: space-between; gap: 12px;
+    font-size: .8rem; color: #6e6e73;
+  }
+  #vf {
+    flex: 1 1 auto; min-height: 0; width: 100%; max-width: 720px; margin: 0 auto;
+    background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06);
+  }
+  .tip {
+    flex: 0 0 auto; width: 100%; max-width: 720px; margin: 0 auto; box-sizing: border-box;
+    padding: 4px 16px 6px; font-size: 12px; color: #6e6e73; text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <span>Human-Machine Transportation Systems Lab, McGill University</span>
+  <span id="who"></span>
+</div>
+<div id="vf"></div>
+<div class="tip">If the next question doesn't appear after a few seconds, refresh the page — your progress is saved.</div>
+
+<script type="text/javascript">
+// The participant's Prolific ID (appended to the link by Prolific) is the session's user ID, so the
+// answers can be read back under it and a reopened link resumes the same session. A link opened
+// without one gets an id kept in this browser, for testers.
+(function () {
+  var q = new URLSearchParams(window.location.search);
+  // The Voiceflow environment the chat runs on. A device whose stored chat came from another
+  // environment starts over once, as with ?new=1.
+  var ENV = 'agv-opinion-v5';
+  var envKept = '';
+  try { envKept = window.localStorage.getItem('agvt5_env') || ''; } catch (e) {}
+  // ?new=1 starts this device over for a tester: it forgets the stored chat and the stored test ID,
+  // then drops the flag from the address so that a reload resumes the new session.
+  if (q.get('new') === '1' || envKept !== ENV) {
+    try {
+      Object.keys(window.localStorage).forEach(function (k) {
+        if (k.indexOf('voiceflow-session') === 0 || k === 'agvo5_anon_id') { window.localStorage.removeItem(k); }
+      });
+      window.localStorage.setItem('agvt5_env', ENV);
+    } catch (e) {}
+  }
+  if (q.get('new') === '1') {
+    q.delete('new');
+    var rest = q.toString();
+    try { window.history.replaceState(null, '', window.location.pathname + (rest ? '?' + rest : '') + window.location.hash); } catch (e) {}
+  }
+  var pid = q.get('PROLIFIC_PID') || q.get('prolific_pid') || q.get('pid') || '';
+  pid = pid.trim().replace(/[^A-Za-z0-9_-]/g, '');
+  if (!pid) {
+    try { pid = window.localStorage.getItem('agvo5_anon_id') || ''; } catch (e) {}
+    if (!pid) {
+      pid = 'op5-test-' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+      try { window.localStorage.setItem('agvo5_anon_id', pid); } catch (e) {}
+    }
+  }
+  window.__SESSION_ID__ = pid;
+  // Device class for the launch payload (stored with the transcript as DEV): phone, tablet or desktop.
+  var ua = navigator.userAgent || '';
+  var touch = (navigator.maxTouchPoints || 0) > 1;
+  var shortSide = Math.min(window.screen.width || 0, window.screen.height || 0);
+  var dev = 'desktop';
+  if (/iPad|Tablet/i.test(ua) || (touch && /Macintosh/.test(ua)) || (/Android/i.test(ua) && !/Mobi/i.test(ua))) { dev = 'tablet'; }
+  else if (/Mobi|iPhone|iPod|Android/i.test(ua) || (touch && shortSide > 0 && shortSide < 600)) { dev = 'phone'; }
+  document.getElementById('who').textContent = 'Session ' + pid;
+
+  // The widget is started by launchWidget(), called once the page is active and visible and this tab owns the
+  // session (see the guards below the loader).
+  function launchWidget() {
+    var d = document, t = 'script';
+    clearEndedSession();
+    var v = d.createElement(t), s = d.getElementsByTagName(t)[0];
+    v.onload = function () {
+      window.voiceflow.chat.load({
+        verify: { projectID: '6aa7349f130c224030db4c18' },
+        url: 'https://general-runtime.voiceflow.com',
+        environmentID: ENV,
+        versionVariant: 'draft',
+        userID: window.__SESSION_ID__,
+        launch: {
+          event: {
+            type: 'launch',
+            payload: {
+              prolific_pid: q.get('PROLIFIC_PID') || '',
+              study_id: q.get('STUDY_ID') || '',
+              session_id: q.get('SESSION_ID') || '',
+              device: dev,
+              country: q.get('country') || ''
+            }
+          }
+        },
+        assistant: {
+          // agvo_form extension v5.0: supports 'items', 'grid', 'brief' (with optional attribute icons/bullets),
+          // row-level extra mutually exclusive option (r.xopt, used for Q9 att_enjoy "I don't drive"),
+          // and 6-task side-by-side DCE widget (mode: 'dce', Q26).
+          extensions: [{
+            name: 'agvo_form', type: 'response',
+            match: function (o) { return o.trace && o.trace.type === 'agvo_form'; },
+            render: function (o) {
+              try {
+              var p = o.trace.payload || {}, rows = p.rows || [], labels = p.labels || [], codes = p.codes || [];
+              var items = p.mode === 'items';
+              var mainOnly = p.num === 'main';
+              var LAB = function (r) { return r.o || labels; }, COD = function (r) { return r.c || codes; };
+              var plain = function (s) { return String(s || '').split('**').join('').split('`').join(''); };
+              var ZOK = function (u, v) {
+                var DG = '0123456789', LT = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                var SH = function (z) { var out = ''; for (var j = 0; j < z.length; j++) { var ch = z.charAt(j); out += DG.indexOf(ch) >= 0 ? '9' : (LT.indexOf(ch) >= 0 ? 'A' : 'x'); } return out; };
+                u = String(u || '');
+                if (v === 'ca_fsa') {
+                  var s1 = u.split(' ').join('').split('-').join('').toUpperCase(), h = SH(s1);
+                  if (h !== 'A9A' && h !== 'A9A9A9') { return ''; }
+                  if ('ABCEGHJKLMNPRSTVXY'.indexOf(s1.charAt(0)) < 0 || 'ABCEGHJKLMNPRSTVWXYZ'.indexOf(s1.charAt(2)) < 0) { return ''; }
+                  return s1.slice(0, 3);
+                }
+                if (v === 'uk_outward') {
+                  var w = u.split(' ').join('').toUpperCase();
+                  if (w.length >= 5 && w.length <= 7 && SH(w.slice(w.length - 3)) === '9AA') { w = w.slice(0, w.length - 3); }
+                  return ['A9', 'A99', 'AA9', 'AA99', 'A9A', 'AA9A'].indexOf(SH(w)) >= 0 ? w : '';
+                }
+                var zs = u.split(' ').join(''), zd = zs.split('-').join('');
+                var zok = (zs.length === 5 && zd.length === 5) || (zs.length === 9 && zd.length === 9) || (zs.length === 10 && zs.charAt(5) === '-' && zd.length === 9);
+                for (var zi = 0; zok && zi < zd.length; zi++) { if (DG.indexOf(zd.charAt(zi)) < 0) { zok = false; } }
+                return zok ? zd.slice(0, 5) : '';
+              };
+              var KEY = 'agvo_form_v5_' + (window.__SESSION_ID__ || '') + '_' + p.id;
+              var st = { a: {}, done: [], x: {}, q: {}, dce: {} };
+              try {
+                var kept = JSON.parse(window.localStorage.getItem(KEY) || 'null');
+                if (kept && kept.a && kept.done) {
+                  st = kept;
+                  if (!st.x) { st.x = {}; }
+                  if (!st.q) { st.q = {}; }
+                  if (!st.dce) { st.dce = {}; }
+                }
+              } catch (e) {}
+              var save = function () { try { window.localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+              var FAILMSG = "Couldn't send right now. Please tap ";
+              var pushDone = function () { if (st.done.indexOf(String(p.k)) < 0) { st.done.push(String(p.k)); } save(); };
+              var sendSafely = function (req, hooks) {
+                var cbs = {
+                  onAck: function () { pushDone(); if (hooks.onAck) { hooks.onAck(); } },
+                  onFail: function () { hooks.onFail(); },
+                  onRetry: function () { if (hooks.onRetry) { hooks.onRetry(); } }
+                };
+                if (typeof window.__agvtSend === 'function') { window.__agvtSend(req, 'form', cbs); return; }
+                try {
+                  var res = window.voiceflow.chat.interact(req);
+                  if (res && typeof res.then === 'function') { res.then(cbs.onAck, cbs.onFail); } else { cbs.onAck(); }
+                } catch (e) { cbs.onFail(); }
+              };
+              var t0 = Date.now();
+              var mk = function (tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text !== undefined) { e.textContent = text; } return e; };
+              var rich = function (el, text) {
+                String(text || '').split('**').forEach(function (part, n) {
+                  var host = n % 2 ? el.appendChild(document.createElement('strong')) : el;
+                  part.split('`').forEach(function (bit, m) {
+                    if (!bit) { return; }
+                    if (m % 2) { host.appendChild(mk('span', 'agvo-hl', bit)); } else { host.appendChild(document.createTextNode(bit)); }
+                  });
+                });
+                return el;
+              };
+
+              var box = mk('div', items ? 'agvo-form agvo-items' : 'agvo-form');
+              box.style.setProperty('--agvo-cols', (labels.length <= 3 ? 'minmax(0, 1.35fr)' : 'minmax(0, 2fr)') + ' repeat(' + labels.length + ', minmax(0, 1fr))');
+              var css = mk('style');
+              css.textContent =
+                '.agvo-form { container-type: inline-size; box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; font-size: 14px; line-height: 1.4; color: #1d1d1f; background: #fff; border: 1px solid #d2d2d7; border-radius: 12px; padding: 12px; }' +
+                '.agvo-form * { box-sizing: border-box; font-family: inherit; }' +
+                '.agvo-title { font-weight: 600; margin: 0 0 4px; }' +
+                '.agvo-title strong { font-weight: 800; }' +
+                '.agvo-hl { background: #fff3bf; padding: 0 1px; border-radius: 3px; }' +
+                '.agvo-head { display: none; }' +
+                '.agvo-row { padding: 10px 0 8px; border-top: 1px solid #ececf0; }' +
+                '.agvo-rt { margin: 0 0 6px; }' +
+                '.agvo-lead { font-weight: 600; margin: 0 0 8px; }' +
+                '.agvo-n { color: #6e6e73; margin-right: 4px; }' +
+                '.agvo-opts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }' +
+                '.agvo-opts.agvo-eq { grid-auto-rows: 1fr; }' +
+                '.agvo-o { display: flex; flex-direction: column; align-items: center; justify-content: center; appearance: none; min-width: 0; margin: 0; padding: 6px 8px; min-height: 36px; border: 1px solid #b9b9c0; border-radius: 18px; background: #fff; color: #1d1d1f; font-size: 13px; line-height: 1.2; text-align: center; cursor: pointer; overflow-wrap: break-word; }' +
+                '.agvo-dflt { display: block; font-size: 0.88em; line-height: 1.2; margin-top: 2px; opacity: 0.88; }' +
+                '.agvo-dflt-tag { display: inline-block; margin-top: 4px; padding: 1px 7px; border-radius: 999px; background: #eef5ff; color: #1e4fa3; border: 1px solid #bfdbfe; font-size: 11px; font-weight: 600; line-height: 1.3; }' +
+                '.agvo-o.agvo-on { background: #2e6fd9; border-color: #2e6fd9; color: #fff; }' +
+                '.agvo-miss .agvo-rt { color: #b3261e; font-weight: 600; }' +
+                '.agvo-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 0; border-top: 1px solid #ececf0; }' +
+                '.agvo-prog { color: #6e6e73; font-size: 13px; }' +
+                '.agvo-submit { appearance: none; margin: 0; padding: 9px 20px; min-height: 40px; border: 0; border-radius: 10px; background: #1d1d1f; color: #fff; font-size: 14px; cursor: pointer; }' +
+                '.agvo-submit[disabled] { background: #c7c7cc; cursor: default; }' +
+                '.agvo-warn { color: #b3261e; font-size: 13px; padding: 8px 0; border-top: 1px solid #ececf0; }' +
+                '.agvo-warn:empty { display: none; }' +
+                '.agvo-locked .agvo-o { cursor: default; }' +
+                '.agvo-locked .agvo-o:not(.agvo-on) { color: #a1a1a6; border-color: #e3e3e8; }' +
+                '.agvo-locked .agvo-submit, .agvo-locked .agvo-warn { display: none; }' +
+                '.agvo-row.agvo-off { display: none; }' +
+                '.agvo-form .agvo-row.agvo-hold { display: none !important; }' +
+                '.agvo-submit.agvo-hold { display: none; }' +
+                '.agvo-row.agvo-reveal { animation: agvo-in 0.35s ease-out; }' +
+                '.agvo-step { display: inline-block; color: #475569; background: #f1f5f9; border-radius: 6px; padding: 1px 6px; font-size: 11.5px; font-weight: 600; margin-right: 7px; vertical-align: baseline; }' +
+                '@media (max-width: 600px) { .agvo-step { font-size: 12.5px; } }' +
+                '@keyframes agvo-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }' +
+                '.agvo-bprog { color: #6e6e73; font-size: 13px; margin: 0 0 6px; }' +
+                '.agvo-bimg { display: block; width: 100%; max-width: 500px; height: auto; border-radius: 12px; margin: 6px 0 10px; background: #ffffff; }' +
+                '.agvo-bcap { margin: 4px 0 6px; line-height: 1.45; }' +
+                '.agvo-bframe.agvo-reveal { animation: agvo-in 0.35s ease-out; }' +
+                '.agvo-bframe.agvo-off { display: none; }' +
+                '.agvo-form:not(.agvo-items) .agvo-o.agvo-xopt { grid-column: 1 / -1; border-style: dashed; }' +
+                '.agvo-bfoot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px 0 0; border-top: 1px solid #ececf0; }' +
+                '.agvo-bnext { appearance: none; margin: 0; padding: 9px 20px; min-height: 40px; border: 0; border-radius: 10px; background: #1d1d1f; color: #fff; font-size: 14px; cursor: pointer; }' +
+                '.agvo-bnext[disabled] { background: #c7c7cc; cursor: default; }' +
+                '.agvo-bnext.agvo-off { display: none; }' +
+                // DCE transition attribute key + icons
+                '.agvo-keylist { margin: 8px 0 10px; padding: 8px 10px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }' +
+                '.agvo-icons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 8px 0 4px; }' +
+                '@container (max-width: 480px) { .agvo-icons { grid-template-columns: repeat(2, minmax(0, 1fr)); } }' +
+                '.agvo-iconcell { text-align: center; background: #fff; border: 1px solid #ececf0; border-radius: 8px; padding: 6px 4px; min-width: 0; }' +
+                '.agvo-iconcell img { width: 100%; max-width: 108px; height: auto; display: block; margin: 0 auto 3px; }' +
+                '.agvo-iconcell span { font-size: 11.5px; color: #475569; font-weight: 600; display: block; }' +
+                // DCE choice task cards
+                '.agvo-dce-top { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; font-size: 13px; color: #475569; font-weight: 600; }' +
+                '.agvo-dce-bar { height: 5px; background: #ececf0; border-radius: 999px; overflow: hidden; margin: 0 0 10px; }' +
+                '.agvo-dce-fill { height: 100%; background: #2e6fd9; transition: width 0.25s ease; }' +
+                '.agvo-dce-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin: 10px 0 8px; }' +
+                '@container (max-width: 460px) { .agvo-dce-grid { grid-template-columns: minmax(0, 1fr); } }' +
+                '.agvo-dce-card { display: flex; flex-direction: column; width: 100%; min-width: 0; text-align: left; border: 2px solid #d2d2d7; border-radius: 12px; padding: 10px; background: #fff; cursor: pointer; transition: border-color 0.15s, background 0.15s; color: #1d1d1f; }' +
+                '.agvo-dce-card:hover { border-color: #93c5fd; background: #f8fbff; }' +
+                '.agvo-dce-card.agvo-on { border-color: #2e6fd9; background: #eef5ff; }' +
+                '.agvo-dce-tag { display: inline-block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: #475569; margin-bottom: 4px; }' +
+                '.agvo-dce-card.agvo-on .agvo-dce-tag { color: #1e4fa3; }' +
+                '.agvo-dce-img { width: 100%; height: 78px; object-fit: contain; background: #fff; border-radius: 8px; margin: 2px 0 8px; }' +
+                '.agvo-dce-row { margin: 3px 0; font-size: 13.5px; }' +
+                '.agvo-dce-lbl { font-size: 11px; color: #6e6e73; text-transform: uppercase; letter-spacing: 0.03em; display: block; }' +
+                '.agvo-dce-val { font-weight: 700; color: #1d1d1f; display: block; }' +
+                '.agvo-dce-sub { font-size: 12px; color: #515154; display: block; line-height: 1.3; }' +
+                '.agvo-dce-fee { margin-top: auto; padding-top: 8px; border-top: 1px dashed #e2e8f0; display: flex; align-items: baseline; justify-content: space-between; }' +
+                '.agvo-dce-price { font-size: 16px; font-weight: 800; color: #1e4fa3; }' +
+                '.agvo-dce-none { width: 100%; appearance: none; padding: 10px 14px; border: 1.5px solid #b9b9c0; border-radius: 10px; background: #fff; color: #1d1d1f; font-size: 14px; font-weight: 600; text-align: center; cursor: pointer; margin: 2px 0 8px; min-height: 44px; }' +
+                '.agvo-dce-none.agvo-on { background: #2e6fd9; border-color: #2e6fd9; color: #fff; }' +
+                '.agvo-dce-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid #ececf0; }' +
+                '.agvo-back { appearance: none; padding: 8px 14px; min-height: 44px; border: 1px solid #b9b9c0; border-radius: 8px; background: #fff; color: #1d1d1f; font-size: 13px; cursor: pointer; }' +
+                '.agvo-back.agvo-off { visibility: hidden; }' +
+                '.agvo-items .agvo-rt { margin-bottom: 8px; }' +
+                '.agvo-row.agvo-fu { border-top: 0; margin: -2px 0 8px 6px; padding: 2px 0 2px 12px; border-left: 3px solid #d2d2d7; font-size: 0.94em; }' +
+                '.agvo-row.agvo-fu .agvo-n { display: none; }' +
+                '.agvo-row.agvo-grp { border-top: 0; }' +
+                '.agvo-row.agvo-grp.agvo-g1 { border-top: 1px solid #ececf0; }' +
+                '.agvo-ot { grid-column: 1 / -1; display: block; width: 100%; min-width: 0; margin: 0; padding: 7px 12px; min-height: 38px; border: 1px solid #b9b9c0; border-radius: 10px; background: #fff; color: #1d1d1f; font-size: 16px; line-height: 1.3; }' +
+                '.agvo-ot:focus { outline: 2px solid #2e6fd9; outline-offset: 1px; }' +
+                '.agvo-ot::placeholder { color: #8e8e93; }' +
+                '.agvo-ot.agvo-off { display: none; }' +
+                '.agvo-selq { grid-column: 1 / -1; display: block; width: 100%; min-width: 0; margin: 0; padding: 7px 12px; min-height: 40px; border: 1px solid #b9b9c0; border-radius: 10px; background: #fff; color: #1d1d1f; font-size: 16px; line-height: 1.3; }' +
+                '.agvo-selq:focus { outline: 2px solid #2e6fd9; outline-offset: 1px; }' +
+                '.agvo-selq::placeholder { color: #8e8e93; }' +
+                '.agvo-locked .agvo-selq { color: #515154; background: #f5f5f7; border-color: #e3e3e8; }' +
+                '.agvo-sel { grid-column: 1 / -1; appearance: auto; display: block; width: 100%; min-width: 0; margin: 0; padding: 9px 12px; min-height: 44px; border: 1px solid #b9b9c0; border-radius: 10px; background: #fff; color: #1d1d1f; font-size: 16px; line-height: 1.3; cursor: pointer; }' +
+                '.agvo-sel:focus { outline: 2px solid #2e6fd9; outline-offset: 1px; }' +
+                '.agvo-sel.agvo-on { border-color: #2e6fd9; }' +
+                '.agvo-locked .agvo-sel { color: #515154; background: #f5f5f7; border-color: #e3e3e8; cursor: default; }' +
+                '.agvo-locked .agvo-ot { color: #515154; background: #f5f5f7; border-color: #e3e3e8; }' +
+                '@media (max-width: 600px) { .agvo-form { font-size: 16px; } .agvo-bprog { font-size: 14px; } .agvo-bnext { font-size: 16px; } .agvo-o { font-size: 15px; } .agvo-prog, .agvo-warn { font-size: 14px; } .agvo-submit { font-size: 16px; } }' +
+                '@container (min-width: 560px) {' +
+                '  .agvo-form:not(.agvo-items) .agvo-head { display: grid; grid-template-columns: var(--agvo-cols); column-gap: 16px; align-items: end; padding: 8px 0 10px; font-size: 12.5px; line-height: 1.25; color: #515154; text-align: center; }' +
+                '  .agvo-form:not(.agvo-items) .agvo-head span { overflow-wrap: break-word; }' +
+                '  .agvo-form:not(.agvo-items) .agvo-row { display: grid; grid-template-columns: var(--agvo-cols); column-gap: 16px; align-items: center; padding: 6px 0; }' +
+                '  .agvo-form:not(.agvo-items) .agvo-rt { margin: 0; }' +
+                '  .agvo-form:not(.agvo-items) .agvo-opts { display: contents; }' +
+                '  .agvo-form:not(.agvo-items) .agvo-o { width: 100%; min-height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; font-size: 0; }' +
+                '  .agvo-form:not(.agvo-items) .agvo-o::before { content: ""; display: inline-block; width: 18px; height: 18px; border: 2px solid #8e8e93; border-radius: 50%; vertical-align: middle; }' +
+                '  .agvo-form:not(.agvo-items) .agvo-o:hover { background: #f2f2f7; }' +
+                '  .agvo-form:not(.agvo-items) .agvo-o.agvo-on { background: none; }' +
+                '  .agvo-form:not(.agvo-items) .agvo-o.agvo-on::before { border-color: #2e6fd9; background: #2e6fd9; box-shadow: inset 0 0 0 3px #fff; }' +
+                '  .agvo-form:not(.agvo-items) .agvo-locked .agvo-o:not(.agvo-on)::before { border-color: #d2d2d7; }' +
+                '  .agvo-form:not(.agvo-items) .agvo-o.agvo-xopt { grid-column: 2 / -1; justify-self: start; width: auto; min-height: 30px; margin-top: 6px; padding: 4px 14px; border: 1px solid #b9b9c0; border-radius: 16px; background: #fff; font-size: 13px; color: #1d1d1f; }' +
+                '  .agvo-form:not(.agvo-items) .agvo-o.agvo-xopt::before { display: none; }' +
+                '  .agvo-form:not(.agvo-items) .agvo-o.agvo-xopt.agvo-on { background: #2e6fd9; border-color: #2e6fd9; color: #fff; }' +
+                '}';
+              box.appendChild(css);
+
+              var ttlEl = mk('div', 'agvo-title');
+              String(p.title || '').split(String.fromCharCode(10)).forEach(function (line, k) { if (k) { ttlEl.appendChild(document.createElement('br')); } rich(ttlEl, line); });
+              box.appendChild(ttlEl);
+
+              // --------------------------------------------------------- MODE: brief (BDEF & DCE_INTRO)
+              if (p.mode === 'brief') {
+                var N = rows.length, hold = Math.max(0, Number(p.hold) || 0), at = 0, timer = null;
+                var bdone = st.done.indexOf(String(p.k)) >= 0;
+                if (!st.seen) { st.seen = {}; }
+                var bprog = mk('div', 'agvo-bprog'), bstack = mk('div', 'agvo-bstack'), bnext = mk('button', 'agvo-bnext', 'Next'), bfoot = mk('div', 'agvo-bfoot');
+                var bwarn = mk('div', 'agvo-warn'), sending = false;
+                bnext.type = 'button';
+                box.insertBefore(bprog, ttlEl);
+                box.appendChild(bstack);
+                box.appendChild(bwarn);
+                bfoot.appendChild(bnext);
+                box.appendChild(bfoot);
+                var released = function (r) { return bdone || !!st.seen[r.id]; };
+                var stop = function () { if (timer) { window.clearInterval(timer); timer = null; } };
+                var fEls = rows.map(function (r) {
+                  var f = mk('div', 'agvo-bframe agvo-off');
+                  if (r.text) {
+                    var cap = mk('p', 'agvo-bcap');
+                    rich(cap, r.text);
+                    f.appendChild(cap);
+                  }
+                  if (r.attrs && r.attrs.length) {
+                    var kl = mk('div', 'agvo-keylist');
+                    r.attrs.forEach(function (atItem) {
+                      var line = mk('div');
+                      rich(line, '**' + atItem.name + ':** ' + atItem.desc);
+                      kl.appendChild(line);
+                    });
+                    f.appendChild(kl);
+                  }
+                  if (r.icons && r.icons.length) {
+                    var ig = mk('div', 'agvo-icons');
+                    r.icons.forEach(function (ic) {
+                      var cell = mk('div', 'agvo-iconcell');
+                      var im = mk('img');
+                      im.src = ic.im;
+                      im.alt = ic.lbl || '';
+                      cell.appendChild(im);
+                      cell.appendChild(mk('span', '', ic.lbl));
+                      ig.appendChild(cell);
+                    });
+                    f.appendChild(ig);
+                  }
+                  if (r.img) {
+                    var im2 = mk('img', 'agvo-bimg');
+                    im2.src = r.img;
+                    im2.alt = r.alt || '';
+                    f.appendChild(im2);
+                  }
+                  bstack.appendChild(f);
+                  return f;
+                });
+                var shownTo = function (k) {
+                  fEls.forEach(function (f, n) {
+                    var on = n <= k, was = f.classList.contains('agvo-off');
+                    f.classList.toggle('agvo-off', !on);
+                    if (on && was && k > 0) { f.classList.add('agvo-reveal'); }
+                  });
+                };
+                var bpaint = function () {
+                  stop();
+                  bprog.textContent = (N > 1 ? 'Step ' + (at + 1) + ' of ' + N + ' \u00b7 ' : '') + (p.prog || '');
+                  if (bdone) { bfoot.style.display = 'none'; return; }
+                  bnext.classList.remove('agvo-off');
+                  bnext.textContent = at < N - 1 ? 'Next' : 'Continue';
+                  if (released(rows[at]) || hold === 0) {
+                    if (!st.seen[rows[at].id]) { st.seen[rows[at].id] = Date.now(); save(); }
+                    bnext.disabled = sending;
+                    return;
+                  }
+                  var left = hold;
+                  bnext.disabled = true;
+                  bnext.textContent = (at < N - 1 ? 'Next' : 'Continue') + ' (' + left + 's)';
+                  timer = window.setInterval(function () {
+                    left -= 1;
+                    if (left <= 0) {
+                      stop();
+                      st.seen[rows[at].id] = Date.now();
+                      save();
+                      bpaint();
+                      return;
+                    }
+                    bnext.textContent = (at < N - 1 ? 'Next' : 'Continue') + ' (' + left + 's)';
+                  }, 1000);
+                };
+                bnext.onclick = function () {
+                  if (bdone || sending || !released(rows[at])) { return; }
+                  if (at < N - 1) {
+                    at += 1;
+                    shownTo(at);
+                    bpaint();
+                    try { fEls[at].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+                    return;
+                  }
+                  var answers = {};
+                  rows.forEach(function (x) { answers[x.id] = { c: 'S', t: st.seen[x.id] || Date.now() }; });
+                  sending = true;
+                  bnext.disabled = true;
+                  bwarn.textContent = '';
+                  sendSafely({ type: 'event', payload: { event: { name: 'agvo_form_submit', form: p.id, k: p.k, answers: answers, shown: t0, sent: Date.now() }, label: p.submit_label || 'Continued' } }, {
+                    onAck: function () { sending = false; bdone = true; stop(); bfoot.style.display = 'none'; bwarn.textContent = ''; },
+                    onFail: function () { sending = false; bnext.disabled = false; bwarn.textContent = FAILMSG + 'Continue again.'; },
+                    onRetry: function () { sending = true; bnext.disabled = true; bwarn.textContent = ''; }
+                  });
+                };
+                if (bdone) { at = N - 1; } else { while (at < N - 1 && released(rows[at])) { at += 1; } }
+                shownTo(at);
+                rows.forEach(function (r) { if (r.img) { var pre = new Image(); pre.src = r.img; } });
+                bpaint();
+                window.__agvoForms = window.__agvoForms || {};
+                if (window.__agvoForms[p.id]) { try { window.__agvoForms[p.id](); } catch (e) {} }
+                window.__agvoForms[p.id] = function () { bdone = true; stop(); bfoot.style.display = 'none'; };
+                o.element.appendChild(box);
+                return;
+              }
+
+              // --------------------------------------------------------- MODE: dce (Module B Q26: 6-task vehicle choice)
+              if (p.mode === 'dce') {
+                var M = rows.length, idx = 0, locked = st.done.indexOf(String(p.k)) >= 0;
+                var taskShown = Date.now(), advTimer = null;
+                if (typeof st.dce.at === 'number' && st.dce.at >= 0 && st.dce.at < M) { idx = st.dce.at; }
+                var dtop = mk('div', 'agvo-dce-top'), dleft = mk('span'), dright = mk('span');
+                dtop.appendChild(dleft); dtop.appendChild(dright);
+                var dbar = mk('div', 'agvo-dce-bar'), dfill = mk('div', 'agvo-dce-fill');
+                dbar.appendChild(dfill);
+                var dstage = mk('div'), dwarn = mk('div', 'agvo-warn'), dnav = mk('div', 'agvo-dce-nav');
+                var dback = mk('button', 'agvo-back', 'Back'), dsubmit = mk('button', 'agvo-submit', 'Submit choices');
+                dback.type = 'button'; dsubmit.type = 'button';
+                dnav.appendChild(dback); dnav.appendChild(dsubmit);
+                box.insertBefore(dbar, ttlEl);
+                box.insertBefore(dtop, dbar);
+                box.appendChild(dstage);
+                box.appendChild(dwarn);
+                box.appendChild(dnav);
+
+                var allAnswered = function () { return rows.every(function (r) { return !!st.a[r.id] && st.a[r.id].tid === r.tid; }); };
+                var renderTask = function () {
+                  if (advTimer) { window.clearTimeout(advTimer); advTimer = null; }
+                  while (dstage.firstChild) { dstage.removeChild(dstage.firstChild); }
+                  if (locked) {
+                    dleft.textContent = (p.header || 'Q26 of 29') + ' \u00b7 Completed';
+                    dright.textContent = M + ' of ' + M + ' answered';
+                    dfill.style.width = '100%';
+                    dstage.appendChild(mk('div', 'agvo-prog', 'All 6 vehicle choices recorded.'));
+                    dnav.style.display = 'none';
+                    return;
+                  }
+                  var r = rows[idx], curAns = (st.a[r.id] && st.a[r.id].tid === r.tid) ? st.a[r.id].c : '';
+                  dleft.textContent = (p.header || 'Q26 of 29') + ' \u00b7 Choice ' + (idx + 1) + ' of ' + M;
+                  var answeredN = rows.filter(function (x) { return !!st.a[x.id]; }).length;
+                  dright.textContent = answeredN + ' of ' + M + ' answered';
+                  dfill.style.width = Math.round(((idx + 1) / M) * 100) + '%';
+
+                  var grid = mk('div', 'agvo-dce-grid');
+                  ['A', 'B'].forEach(function (side) {
+                    var cfg = r[side], card = mk('button', 'agvo-dce-card' + (curAns === side ? ' agvo-on' : ''));
+                    card.type = 'button';
+                    card.setAttribute('data-c', side);
+                    card.appendChild(mk('span', 'agvo-dce-tag', 'Vehicle ' + side));
+                    if (cfg.im) {
+                      var cim = mk('img', 'agvo-dce-img');
+                      cim.src = cfg.im;
+                      cim.alt = cfg.al || ('Vehicle ' + side);
+                      card.appendChild(cim);
+                    }
+                    var rowD = mk('div', 'agvo-dce-row');
+                    rowD.appendChild(mk('span', 'agvo-dce-lbl', 'Driving'));
+                    rowD.appendChild(mk('span', 'agvo-dce-val', cfg.d));
+                    if (cfg.dd) { rowD.appendChild(mk('span', 'agvo-dce-sub', cfg.dd)); }
+                    card.appendChild(rowD);
+
+                    var rowA = mk('div', 'agvo-dce-row');
+                    rowA.appendChild(mk('span', 'agvo-dce-lbl', 'Agent'));
+                    rowA.appendChild(mk('span', 'agvo-dce-val', cfg.a));
+                    if (cfg.ad) { rowA.appendChild(mk('span', 'agvo-dce-sub', cfg.ad)); }
+                    card.appendChild(rowA);
+
+                    var feeRow = mk('div', 'agvo-dce-fee');
+                    feeRow.appendChild(mk('span', 'agvo-dce-lbl', 'Monthly add-on fee'));
+                    feeRow.appendChild(mk('span', 'agvo-dce-price', '$' + cfg.fee + ' / mo'));
+                    card.appendChild(feeRow);
+
+                    card.onclick = function () { pickChoice(side); };
+                    grid.appendChild(card);
+                  });
+                  dstage.appendChild(grid);
+
+                  var noneBtn = mk('button', 'agvo-dce-none' + (curAns === 'N' ? ' agvo-on' : ''), p.neither || 'Neither of these');
+                  noneBtn.type = 'button';
+                  noneBtn.setAttribute('data-c', 'N');
+                  noneBtn.onclick = function () { pickChoice('N'); };
+                  dstage.appendChild(noneBtn);
+
+                  dback.classList.toggle('agvo-off', idx === 0);
+                  if (idx < M - 1 && curAns) {
+                    dsubmit.textContent = 'Next choice';
+                    dsubmit.style.display = 'inline-block';
+                    dsubmit.disabled = false;
+                  } else if (idx === M - 1) {
+                    dsubmit.textContent = 'Submit choices';
+                    dsubmit.style.display = 'inline-block';
+                    dsubmit.disabled = !allAnswered();
+                  } else {
+                    dsubmit.style.display = 'none';
+                  }
+                  taskShown = Date.now();
+                };
+
+                var pickChoice = function (code) {
+                  if (locked) { return; }
+                  var r = rows[idx], now = Date.now(), dt = Math.max(0, now - taskShown);
+                  // ms = time from first display of this task to the first choice (used for the under-3-second flag);
+                  // later changes keep ms and add their own latency to msx, so nothing is double-counted.
+                  var prev = (st.a[r.id] && st.a[r.id].tid === r.tid) ? st.a[r.id] : null;
+                  var ms1 = (prev && typeof prev.ms === 'number') ? prev.ms : dt;
+                  var msx = (prev ? ((typeof prev.msx === 'number' ? prev.msx : 0) + dt) : 0);
+                  st.a[r.id] = { c: code, t: now, ms: ms1, msx: msx, tid: r.tid, sw: r.sw ? 1 : 0 };
+                  taskShown = now;
+                  dwarn.textContent = '';
+                  save();
+                  // Update highlight visually at once
+                  Array.prototype.forEach.call(dstage.querySelectorAll('[data-c]'), function (el) {
+                    el.classList.toggle('agvo-on', el.getAttribute('data-c') === code);
+                  });
+                  if (idx < M - 1) {
+                    advTimer = window.setTimeout(function () {
+                      idx += 1;
+                      st.dce.at = idx;
+                      save();
+                      renderTask();
+                    }, 180);
+                  } else {
+                    dsubmit.style.display = 'inline-block';
+                    dsubmit.textContent = 'Submit choices';
+                    dsubmit.disabled = !allAnswered();
+                    dright.textContent = rows.filter(function (x) { return !!st.a[x.id]; }).length + ' of ' + M + ' answered';
+                  }
+                };
+
+                dback.onclick = function () {
+                  if (locked || idx <= 0) { return; }
+                  idx -= 1;
+                  st.dce.at = idx;
+                  save();
+                  renderTask();
+                };
+
+                dsubmit.onclick = function () {
+                  if (locked) { return; }
+                  if (idx < M - 1 && st.a[rows[idx].id]) {
+                    idx += 1;
+                    st.dce.at = idx;
+                    save();
+                    renderTask();
+                    return;
+                  }
+                  if (!allAnswered()) { dwarn.textContent = 'Please make a choice for all 6 vehicle pairs.'; return; }
+                  var answers = {};
+                  rows.forEach(function (r) {
+                    answers[r.id] = { c: st.a[r.id].c, t: st.a[r.id].t, ms: st.a[r.id].ms, msx: st.a[r.id].msx || 0, tid: r.tid, sw: r.sw ? 1 : 0 };
+                  });
+                  locked = true;
+                  box.classList.add('agvo-locked');
+                  dsubmit.disabled = true;
+                  dback.disabled = true;
+                  var summary = rows.map(function (r, k) { return (k + 1) + ':' + answers[r.id].c; }).join(', ');
+                  sendSafely({ type: 'event', payload: { event: { name: 'agvo_form_submit', form: p.id, k: p.k, answers: answers, shown: t0, sent: Date.now() }, label: 'Vehicle choices: ' + summary } }, {
+                    onAck: function () { renderTask(); },
+                    onFail: function () { locked = false; box.classList.remove('agvo-locked'); dback.disabled = false; renderTask(); dwarn.textContent = FAILMSG + 'Submit again.'; },
+                    onRetry: function () { locked = true; dwarn.textContent = ''; }
+                  });
+                };
+
+                renderTask();
+                window.__agvoForms = window.__agvoForms || {};
+                if (window.__agvoForms[p.id]) { try { window.__agvoForms[p.id](); } catch (e) {} }
+                window.__agvoForms[p.id] = function () { locked = true; box.classList.add('agvo-locked'); dnav.style.display = 'none'; };
+                o.element.appendChild(box);
+                return;
+              }
+
+              // --------------------------------------------------------- MODE: grid ('f') and items ('i')
+              var fits = {};
+              rows.forEach(function (r) {
+                var validCodes = COD(r).slice();
+                if (r.xopt && validCodes.indexOf(r.xopt.c) < 0) { validCodes.push(r.xopt.c); }
+                if (st.a[r.id] && validCodes.indexOf(st.a[r.id].c) >= 0) { fits[r.id] = st.a[r.id]; }
+              });
+              st.a = fits;
+
+              var head = mk('div', 'agvo-head');
+              head.appendChild(mk('span', '', ''));
+              labels.forEach(function (l) {
+                var DFLT_SUF = ' (default setting)', sp = mk('span');
+                if (l.length > DFLT_SUF.length && l.slice(l.length - DFLT_SUF.length) === DFLT_SUF) {
+                  sp.appendChild(mk('span', '', l.slice(0, l.length - DFLT_SUF.length)));
+                  sp.appendChild(document.createElement('br'));
+                  sp.appendChild(mk('span', 'agvo-dflt-tag', '(default setting)'));
+                } else {
+                  sp.textContent = l;
+                }
+                head.appendChild(sp);
+              });
+              box.appendChild(head);
+
+              var rowEls = {}, otEls = {}, selEls = {}, locked = false, nums = {};
+              var prog = mk('span', 'agvo-prog'), warn = mk('div', 'agvo-warn'), send = mk('button', 'agvo-submit', 'Submit');
+              send.type = 'button';
+              var shown = function () {
+                var on = {}, out = [];
+                rows.forEach(function (r) {
+                  var yes = !r.w;
+                  (r.w || []).forEach(function (d) { var a = st.a[d[0]]; if (on[d[0]] && a && d[1].indexOf(a.c) >= 0) { yes = true; } });
+                  if (yes) { on[r.id] = true; out.push(r); }
+                });
+                return out;
+              };
+              var count = function () { return shown().filter(function (r) { return !!st.a[r.id]; }).length; };
+              var started = false;
+              var prg = !!p.progressive, prgDone = st.done.indexOf(String(p.k)) >= 0, upto0 = -1;
+              var totalMain = rows.filter(function (r) { return !(r.w && !r.nb); }).length;
+              var stepEls = {};
+              var paint = function () {
+                var vis = shown(), dropped = false, seen = 0, wasHidden = {};
+                rows.forEach(function (r) {
+                  var el = rowEls[r.id];
+                  wasHidden[r.id] = el.classList.contains('agvo-off') || el.classList.contains('agvo-hold');
+                  var at = vis.indexOf(r);
+                  if (r.g) { el.classList.add('agvo-grp'); el.classList.toggle('agvo-g1', at >= 0 && (at === 0 || vis[at - 1].g !== r.g)); }
+                  if (mainOnly) { if (r.w && !r.nb) { el.classList.add('agvo-fu'); } else if (at >= 0) { seen += 1; } nums[r.id] = seen; }
+                  if (at < 0 && st.a[r.id]) { delete st.a[r.id]; dropped = true; }
+                  el.classList.toggle('agvo-off', at < 0);
+                  if (at < 0) { el.classList.remove('agvo-miss', 'agvo-reveal'); }
+                  var numEl = el.querySelector('.agvo-n');
+                  if (prg) {
+                    numEl.style.display = 'none';
+                    if (stepEls[r.id]) {
+                      stepEls[r.id].textContent = (r.w && !r.nb) ? 'Follow-up' : ('Item ' + (mainOnly ? nums[r.id] : at + 1) + ' of ' + totalMain);
+                    }
+                  } else {
+                    numEl.textContent = (mainOnly ? nums[r.id] : at + 1) + '.';
+                  }
+                });
+                if (dropped) { save(); }
+                rows.forEach(function (r) {
+                  var a = st.a[r.id];
+                  Array.prototype.forEach.call(rowEls[r.id].querySelectorAll('.agvo-o'), function (b) {
+                    var on = !!a && b.getAttribute('data-c') === a.c;
+                    b.classList.toggle('agvo-on', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                  });
+                });
+                rows.forEach(function (r) {
+                  if (!selEls[r.id]) { return; }
+                  var a = st.a[r.id];
+                  selEls[r.id].value = a ? a.c : '';
+                  selEls[r.id].classList.toggle('agvo-on', !!a);
+                });
+                rows.forEach(function (r) {
+                  if (!r.ot) { return; }
+                  var a = st.a[r.id], on = !!a && a.c === r.ot.c;
+                  if (!on && (st.x[r.id] !== undefined || otEls[r.id].value)) { delete st.x[r.id]; otEls[r.id].value = ''; save(); }
+                  var was = !otEls[r.id].classList.contains('agvo-off');
+                  otEls[r.id].classList.toggle('agvo-off', !on);
+                  if (!on && r.ot.req && warn.textContent === r.ot.err) { warn.textContent = ''; rowEls[r.id].classList.remove('agvo-miss'); }
+                  if (on && !was && started) { try { otEls[r.id].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
+                });
+                if (prg) {
+                  var mainDone = vis.filter(function (r) { return !(r.w && !r.nb) && !!st.a[r.id]; }).length;
+                  prog.textContent = mainDone + ' of ' + totalMain + ' answered';
+                } else {
+                  prog.textContent = count() + ' of ' + vis.length + ' answered';
+                }
+                if (prg) {
+                  var upto = vis.length, open = -1;
+                  if (!prgDone) { vis.forEach(function (r, k) { if (open < 0 && !st.a[r.id]) { open = k; } }); if (open >= 0) { upto = open + 1; } }
+                  vis.forEach(function (r, k) {
+                    var held = k >= upto && !st.a[r.id], el = rowEls[r.id];
+                    if (!held && wasHidden[r.id] && upto0 >= 0) {
+                      el.classList.add('agvo-reveal');
+                      window.setTimeout(function () { try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 60);
+                    }
+                    el.classList.toggle('agvo-hold', held);
+                  });
+                  send.classList.toggle('agvo-hold', !prgDone && count() < vis.length);
+                  upto0 = upto;
+                }
+              };
+              rows.forEach(function (r, n) {
+                var row = mk('div', 'agvo-row');
+                if (r.lead) { row.appendChild(rich(mk('div', 'agvo-lead'), r.lead)); }
+                var rt = mk('div', 'agvo-rt');
+                if (prg) { stepEls[r.id] = mk('span', 'agvo-step'); rt.appendChild(stepEls[r.id]); }
+                rt.appendChild(mk('span', 'agvo-n', (n + 1) + '.'));
+                rich(rt, r.text);
+                row.appendChild(rt);
+                var rl = LAB(r), rc = COD(r);
+                var opts = mk('div', (!r.ot && !r.sel) ? 'agvo-opts agvo-eq' : 'agvo-opts');
+                if (r.sel === true) {
+                  var sq = mk('input', 'agvo-selq');
+                  sq.type = 'text'; sq.maxLength = 60;
+                  sq.placeholder = 'Type to filter states\u2026';
+                  sq.setAttribute('aria-label', plain(r.text) + ' (type to filter the list)');
+                  sq.setAttribute('autocomplete', 'off'); sq.setAttribute('autocapitalize', 'off'); sq.setAttribute('enterkeyhint', 'done');
+                  sq.value = typeof st.q[r.id] === 'string' ? st.q[r.id].slice(0, 60) : '';
+                  var sel = mk('select', 'agvo-sel');
+                  sel.setAttribute('aria-label', plain(r.text));
+                  var sl = rl;
+                  var fill = function () {
+                    var q = sq.value.trim().toLowerCase(), keep = [];
+                    rc.forEach(function (c, m) { if (!q || String(sl[m]).toLowerCase().indexOf(q) >= 0 || String(c).toLowerCase() === q) { keep.push(m); } });
+                    while (sel.firstChild) { sel.removeChild(sel.firstChild); }
+                    var ph = mk('option', '', r.sp || 'Select your state\u2026');
+                    ph.value = '';
+                    sel.appendChild(ph);
+                    keep.forEach(function (m) { var op = mk('option', '', sl[m]); op.value = rc[m]; sel.appendChild(op); });
+                    var a0 = st.a[r.id], inList = !!a0 && keep.some(function (m) { return rc[m] === a0.c; });
+                    if (a0 && !inList) { delete st.a[r.id]; }
+                    if (!st.a[r.id] && keep.length === 1) { st.a[r.id] = { c: rc[keep[0]], t: Date.now() }; row.classList.remove('agvo-miss'); if (!box.querySelector('.agvo-miss')) { warn.textContent = ''; } }
+                    sel.value = st.a[r.id] ? st.a[r.id].c : '';
+                    sel.classList.toggle('agvo-on', !!st.a[r.id]);
+                  };
+                  sq.oninput = function () { if (locked) { return; } st.q[r.id] = sq.value; fill(); save(); paint(); };
+                  var skeys = function (e) { e.stopPropagation(); if (e.key === 'Enter' || e.keyCode === 13) { if (!e.isComposing) { e.preventDefault(); } } };
+                  sq.addEventListener('keydown', skeys); sq.addEventListener('keypress', skeys); sq.addEventListener('keyup', function (e) { e.stopPropagation(); });
+                  sel.onchange = function () {
+                    if (locked) { return; }
+                    if (sel.value === '') { delete st.a[r.id]; } else { st.a[r.id] = { c: sel.value, t: Date.now() }; row.classList.remove('agvo-miss'); if (!box.querySelector('.agvo-miss')) { warn.textContent = ''; } }
+                    save(); paint();
+                  };
+                  selEls[r.id] = sel;
+                  opts.appendChild(sq); opts.appendChild(sel);
+                  fill();
+                  rl = [];
+                }
+                rl.forEach(function (l, m) {
+                  var DFLT_SUF = ' (default setting)', b;
+                  if (l.length > DFLT_SUF.length && l.slice(l.length - DFLT_SUF.length) === DFLT_SUF) {
+                    b = mk('button', 'agvo-o');
+                    b.appendChild(mk('span', '', l.slice(0, l.length - DFLT_SUF.length + 1)));
+                    b.appendChild(mk('span', 'agvo-dflt', '(default setting)'));
+                  } else {
+                    b = mk('button', 'agvo-o', l);
+                  }
+                  b.type = 'button';
+                  b.setAttribute('data-c', rc[m]);
+                  b.setAttribute('aria-label', plain(r.text) + ': ' + l);
+                  b.onclick = function () {
+                    if (locked) { return; }
+                    st.a[r.id] = { c: rc[m], t: Date.now() };
+                    save();
+                    row.classList.remove('agvo-miss');
+                    if (!box.querySelector('.agvo-miss')) { warn.textContent = ''; }
+                    paint();
+                  };
+                  opts.appendChild(b);
+                  if (r.ot && r.ot.c === rc[m]) {
+                    var inp = mk('input', 'agvo-ot agvo-off');
+                    inp.type = 'text'; inp.maxLength = 200;
+                    inp.placeholder = r.ot.p;
+                    inp.setAttribute('aria-label', l + ': ' + r.ot.p);
+                    inp.setAttribute('autocomplete', 'off'); inp.setAttribute('enterkeyhint', 'done');
+                    if (r.ot.im) { inp.setAttribute('inputmode', r.ot.im); }
+                    if (r.ot.req) { inp.required = true; inp.setAttribute('aria-required', 'true'); }
+                    inp.value = typeof st.x[r.id] === 'string' ? st.x[r.id].slice(0, 200) : '';
+                    inp.oninput = function () { if (locked) { return; } st.x[r.id] = inp.value; save(); if (r.ot.req && warn.textContent === r.ot.err) { warn.textContent = ''; row.classList.remove('agvo-miss'); } };
+                    var keys = function (e) { e.stopPropagation(); if (e.key === 'Enter' || e.keyCode === 13) { if (!e.isComposing) { e.preventDefault(); } } };
+                    inp.addEventListener('keydown', keys); inp.addEventListener('keypress', keys); inp.addEventListener('keyup', function (e) { e.stopPropagation(); });
+                    otEls[r.id] = inp;
+                    opts.appendChild(inp);
+                  }
+                });
+                if (r.xopt) {
+                  var xb = mk('button', 'agvo-o agvo-xopt', r.xopt.label);
+                  xb.type = 'button';
+                  xb.setAttribute('data-c', r.xopt.c);
+                  xb.setAttribute('aria-label', plain(r.text) + ': ' + r.xopt.label);
+                  xb.onclick = function () {
+                    if (locked) { return; }
+                    st.a[r.id] = { c: r.xopt.c, t: Date.now() };
+                    save();
+                    row.classList.remove('agvo-miss');
+                    if (!box.querySelector('.agvo-miss')) { warn.textContent = ''; }
+                    paint();
+                  };
+                  opts.appendChild(xb);
+                }
+                row.appendChild(opts);
+                rowEls[r.id] = row;
+                box.appendChild(row);
+              });
+              var foot = mk('div', 'agvo-foot');
+              foot.appendChild(prog); foot.appendChild(send);
+              box.appendChild(warn); box.appendChild(foot);
+
+              var lock = function () {
+                locked = true;
+                box.classList.add('agvo-locked');
+                Array.prototype.forEach.call(box.querySelectorAll('button, input, select'), function (b) { b.disabled = true; });
+              };
+              var unlock = function () {
+                locked = false;
+                box.classList.remove('agvo-locked');
+                Array.prototype.forEach.call(box.querySelectorAll('button, input, select'), function (b) { b.disabled = false; });
+                paint();
+              };
+              send.onclick = function () {
+                if (locked) { return; }
+                var missing = [], vis = shown();
+                vis.forEach(function (r, n) {
+                  var miss = !st.a[r.id];
+                  rowEls[r.id].classList.toggle('agvo-miss', miss);
+                  if (miss) { missing.push(!mainOnly ? n + 1 : (r.w && !r.nb ? 'the follow-up under ' + nums[r.id] : nums[r.id])); }
+                });
+                if (missing.length) {
+                  warn.textContent = (items ? 'Please answer every question. Still to answer: ' : 'Please answer every row. Still to answer: ') + missing.join(', ') + '.';
+                  try { rowEls[vis.filter(function (r) { return !st.a[r.id]; })[0].id].scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+                  return;
+                }
+                var bad = vis.filter(function (r) {
+                  if (!r.ot || !r.ot.req || st.a[r.id].c !== r.ot.c) { return false; }
+                  var tv = String(otEls[r.id].value || '').trim();
+                  return r.ot.v ? ZOK(tv, r.ot.v) === '' : tv === '';
+                })[0];
+                if (bad) {
+                  rowEls[bad.id].classList.add('agvo-miss');
+                  warn.textContent = bad.ot.err || 'Please fill in the line below the option you chose.';
+                  try { otEls[bad.id].scrollIntoView({ block: 'center', behavior: 'smooth' }); otEls[bad.id].focus(); } catch (e) {}
+                  return;
+                }
+                var answers = {};
+                vis.forEach(function (r) {
+                  answers[r.id] = { c: st.a[r.id].c, t: st.a[r.id].t };
+                  if (r.ot && st.a[r.id].c === r.ot.c) {
+                    var tx = String(otEls[r.id].value || '').trim().slice(0, 200);
+                    if (r.ot.req && r.ot.v) { tx = ZOK(tx, r.ot.v); }
+                    answers[r.id].x = tx;
+                    otEls[r.id].value = tx;
+                    st.x[r.id] = tx;
+                  }
+                });
+                lock();
+                var label = vis.map(function (r, n) {
+                  var c0 = answers[r.id].c;
+                  var lbl0 = (r.xopt && r.xopt.c === c0) ? r.xopt.label : LAB(r)[COD(r).indexOf(c0)];
+                  return (n + 1) + '. ' + plain(r.text) + ': ' + lbl0;
+                }).join('; ');
+                sendSafely({ type: 'event', payload: { event: { name: 'agvo_form_submit', form: p.id, k: p.k, answers: answers, shown: t0, sent: Date.now() }, label: label } }, {
+                  onAck: lock,
+                  onFail: function () { unlock(); warn.textContent = FAILMSG + 'Submit again.'; },
+                  onRetry: function () { lock(); warn.textContent = ''; }
+                });
+              };
+
+              paint();
+              started = true;
+              window.__agvoForms = window.__agvoForms || {};
+              if (window.__agvoForms[p.id]) { try { window.__agvoForms[p.id](); } catch (e) {} }
+              window.__agvoForms[p.id] = lock;
+              if (st.done.indexOf(String(p.k)) >= 0) { lock(); }
+              o.element.appendChild(box);
+              } catch (err) {
+                try { console.error('agvo_form render error:', err); } catch (e2) {}
+                var fb = document.createElement('div');
+                fb.style.cssText = 'padding:10px 12px;border-radius:10px;background:#fef3c7;border-left:4px solid #d97706;color:#1f2937;font-size:14px;line-height:1.45;';
+                fb.textContent = 'This question could not be displayed cleanly. Please refresh the page. Your progress is saved.';
+                o.element.appendChild(fb);
+              }
+            }
+          }],
+          title: 'Survey on Vehicles with an AI Agent',
+          persistence: 'localStorage',
+          // Chat text in the device's own sans-serif. The widget only writes this value into its CSS and loads
+          // no font file, so a single web-font name with no fallback shows as the browser default (serif on iOS).
+          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+          // Tighter lists; hide the header restart control and the end-of-chat "Start new chat" button.
+          stylesheet: 'data:text/css;base64,' + btoa(
+            '.vfrc-message--extension-agvo_form { display: block; width: 100%; max-width: 100%; padding: 0; background: none; }' +
+            '.vfrc-message--extension-agvo_form > span { display: block; width: 100%; }' +
+            '.vfrc-message--extension-agvo_form, .vfrc-message--extension-agvo_form button { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }' +
+            '.vfrc-message .markdown ol, .vfrc-message .markdown ul { margin: 4px 0; padding-left: 22px; }' +
+            // Inline code (the backtick words that tell the cars apart) shows as a light highlight, not a code box.
+            '.vfrc-message .markdown img { display: block; width: 100%; max-width: 440px; height: auto; margin: 6px 0; border-radius: 12px; background: #ffffff; }' +
+            '.vfrc-message .markdown code { font-family: inherit; font-size: inherit; background: #fff3bf; color: #1d1d1f; padding: 0 1px; border-radius: 3px; border: 0; }' +
+            // Phone width: messages and buttons one step larger (16px instead of the widget's 14px).
+            '@media (max-width: 600px) { .vfrc-message, .vfrc-message .markdown, .vfrc-button { font-size: 16px; line-height: 1.45; } }' +
+            '.vfrc-header--actions, .vfrc-header .vfrc-button, #restart-chat, .vfrc-prompt { display: none !important; }' +
+            '.vfrc-footer__start-button, #vfrc-start-chat { display: none !important; }')
+        },
+        render: { mode: 'embedded', target: d.getElementById('vf') },
+        autostart: true
+      });
+    };
+    v.src = 'https://cdn.voiceflow.com/widget-next/bundle.mjs';
+    v.type = 'text/javascript';
+    s.parentNode.insertBefore(v, s);
+  }
+
+  // ---- Session guards (agv-launch-guard) -------------------------------------------------------------------------
+  // A Voiceflow launch for a user ID that already has a live session expires that session ("Chat has ended").
+  // So a launch must come only from one visible tab, and never from a stored chat that has already ended.
+  var PROJECT_ID = '6aa7349f130c224030db4c18';
+  var SESSION_KEY = 'voiceflow-session-' + PROJECT_ID;
+  // Closing lines of the survey; a stored chat that shows one of them finished normally.
+  var DONE_RE = /Thank you for taking part|did not consent, the study will not continue|close things here|submissions\/complete/i;
+  var LOCK_KEY = 'agvt_lock_' + ENV + '_' + pid;
+  var CHAN = 'agvt_chan_' + ENV + '_' + pid;
+  var STALE_MS = 6000, BEAT_MS = 2000;
+  var tabId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  var chan = null, beat = null, paused = false, started = false;
+  try { if (typeof BroadcastChannel === 'function') { chan = new BroadcastChannel(CHAN); } } catch (e) { chan = null; }
+
+  function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+  function post(m) { if (chan) { try { m.from = tabId; chan.postMessage(m); } catch (e) {} } }
+  function readLock() { try { var o = JSON.parse(lsGet(LOCK_KEY) || 'null'); return (o && o.id) ? o : null; } catch (e) { return null; } }
+  function writeLock() { lsSet(LOCK_KEY, JSON.stringify({ id: tabId, t: Date.now() })); }
+  function holds() { var l = readLock(); return !!l && l.id === tabId; }
+  function releaseLock() { if (holds()) { lsDel(LOCK_KEY); } }
+  function startBeat() {
+    writeLock();
+    if (beat) { clearInterval(beat); }
+    beat = setInterval(function () { if (!paused && holds()) { writeLock(); } }, BEAT_MS);
+  }
+  function stopBeat() { if (beat) { clearInterval(beat); beat = null; } }
+
+  // A stored chat whose status is ENDED is never resumed by the widget (it shows "Chat has ended" and the start
+  // button is hidden here), so a reload in this browser stays stuck. Drop it unless the survey finished normally.
+  function endedUnfinished(raw) {
+    if (!raw) { return false; }
+    try {
+      var o = JSON.parse(raw);
+      return !!o && o.status === 'ENDED' && !DONE_RE.test(raw);
+    } catch (e) { return true; }
+  }
+  function clearEndedSession() { if (endedUnfinished(lsGet(SESSION_KEY))) { lsDel(SESSION_KEY); } }
+
+  function box() {
+    var host = document.getElementById('vf');
+    var old = document.getElementById('agvt-panel');
+    if (old) { old.parentNode.removeChild(old); }
+    var el = document.createElement('div');
+    el.id = 'agvt-panel';
+    el.setAttribute('style', 'box-sizing:border-box;padding:28px 22px;max-width:520px;margin:0 auto;text-align:center;color:#1d1d1f;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif');
+    host.appendChild(el);
+    return el;
+  }
+  function btn(label, primary, fn) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.setAttribute('style', 'margin:6px;padding:10px 18px;border-radius:10px;font:inherit;cursor:pointer;border:1px solid #0071e3;' + (primary ? 'background:#0071e3;color:#fff' : 'background:#fff;color:#0071e3'));
+    b.onclick = fn;
+    return b;
+  }
+  function msg(text) { var p = document.createElement('p'); p.textContent = text; p.style.margin = '0 0 12px'; return p; }
+
+  // Another tab of this browser already runs the survey for this ID: ask before launching here.
+  function showConflict() {
+    var el = box();
+    el.setAttribute('data-agvt', 'conflict');
+    el.appendChild(msg('This survey is already open in another tab or window of this browser.'));
+    el.appendChild(msg('Opening it here would end the session in that tab.'));
+    el.appendChild(btn('Go back to the other tab', true, function () {
+      post({ type: 'focus' });
+      try { window.close(); } catch (e) {}
+      setTimeout(function () { el.appendChild(msg('Please switch to your other tab. You can close this one.')); }, 300);
+    }));
+    el.appendChild(btn('Continue in this tab', false, function () { takeOver(); }));
+  }
+  // This tab lost the session to another tab: stop heartbeating and offer to take it back.
+  function pauseHere() {
+    if (paused) { return; }
+    paused = true;
+    stopBeat();
+    var el = box();
+    el.setAttribute('data-agvt', 'paused');
+    el.setAttribute('style', el.getAttribute('style') + ';position:absolute;inset:0;background:#fff;z-index:2147483000');
+    el.appendChild(msg('The survey is now running in another tab, so it is paused here.'));
+    el.appendChild(btn('Continue in this tab', true, function () { window.location.reload(); }));
+    document.getElementById('vf').style.position = 'relative';
+  }
+  function takeOver() {
+    var el = document.getElementById('agvt-panel');
+    if (el) { el.parentNode.removeChild(el); }
+    startBeat();
+    post({ type: 'takeover' });
+    setTimeout(begin, 350);
+  }
+  function begin() {
+    if (started) { return; }
+    started = true;
+    startBeat();
+    launchWidget();
+    watchEnded();
+    watchStall();
+  }
+
+  // The chat window's DOM. widget-next sets window.voiceflow.chat._shadowRoot once it has rendered; its shadow host
+  // (#voiceflow-chat) sits in <body>, so before that, and without it, look for any shadow root under #vf or that host.
+  function getWidgetRoot() {
+    var vf = document.getElementById('vf'), i, all, host;
+    try { var c = window.voiceflow && window.voiceflow.chat; if (c && c._shadowRoot) { return c._shadowRoot; } } catch (e) {}
+    try {
+      if (vf && vf.shadowRoot) { return vf.shadowRoot; }
+      all = (vf && vf.querySelectorAll) ? vf.querySelectorAll('*') : [];
+      for (i = 0; i < all.length; i++) { if (all[i].shadowRoot) { return all[i].shadowRoot; } }
+    } catch (e) {}
+    try { host = document.getElementById('voiceflow-chat'); if (host && host.shadowRoot) { return host.shadowRoot; } } catch (e) {}
+    return vf;
+  }
+
+  // Mid-session "Chat has ended" without a closing message: offer a clean reconnect.
+  function watchEnded() {
+    var shown = false;
+    setInterval(function () {
+      if (shown || paused) { return; }
+      var html = '';
+      try {
+        var root = getWidgetRoot();
+        html = (root && root.innerHTML) || '';
+      } catch (e) {}
+      var raw = lsGet(SESSION_KEY) || '';
+      var ended = /Chat has ended/i.test(html) || /"status"\s*:\s*"ENDED"/.test(raw);
+      if (!ended || DONE_RE.test(html) || DONE_RE.test(raw)) { return; }
+      shown = true;
+      var bar = document.createElement('div');
+      bar.id = 'agvt-reconnect';
+      bar.setAttribute('style', 'position:fixed;left:0;right:0;bottom:0;z-index:2147483600;box-sizing:border-box;padding:10px 14px;background:#fff8e1;border-top:1px solid #f0d58a;color:#1d1d1f;text-align:center;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif');
+      bar.appendChild(document.createTextNode('Connection closed. '));
+      var b = btn('Reconnect', true, function () { lsDel(SESSION_KEY); releaseLock(); window.location.reload(); });
+      b.style.padding = '4px 12px';
+      bar.appendChild(b);
+      document.body.appendChild(bar);
+    }, 1500);
+  }
+
+  // ---- Stall watchdog (agv-stall-watch) ---------------------------------------------------------------------------
+  // The clock starts only when the participant sends something: taps a chat button (5.5 s), submits a form or the
+  // visual guide (5.5 s, through window.__agvtSend), or sends a typed message (12 s, the model needs longer). Reading,
+  // thinking and filling a form start nothing. Any new agent output (a message, new buttons, a form) stops the clock;
+  // the participant's own bubble does not. No output in time, or a transport error logged by the widget, shows a bar
+  // with Retry (resend the same action on the live session). If the retried action stalls again, the bar also shows a
+  // "Reload page" link; the retry count resets on agent output or on the next user action.
+  function watchStall() {
+    var MS = { action: 5500, form: 5500, text: 12000 };
+    var TRANSPORT_RE = /Connection is not ready yet|Socket\.io|Start session timeout|Socket connection error|Failed to send interaction/i;
+    var fl = null, bar = null, attached = null;
+
+    function hasCls(el, c) { try { return (' ' + String(el.className || '') + ' ').indexOf(' ' + c + ' ') >= 0; } catch (e) { return false; } }
+    function within(el, c) { while (el) { if (hasCls(el, c)) { return el; } el = el.parentNode; } return null; }
+    // a ShadowRoot has querySelectorAll but no getElementsByClassName
+    function list(root, c) { try { return Array.prototype.slice.call(root.querySelectorAll('.' + c)); } catch (e) { return []; } }
+    function chatButtons(root) {
+      return list(root, 'vfrc-button').filter(function (b) {
+        return !within(b, 'vfrc-header') && !within(b, 'vfrc-footer__buttons') && !within(b, 'vfrc-chat-input') && !within(b, 'agvo-form');
+      });
+    }
+    // what the agent has put on screen: messages (count and text, so a streaming message counts), buttons, forms
+    function sig(root) {
+      var s = { n: 0, len: 0, btn: 0, form: 0 };
+      if (!root) { return s; }
+      list(root, 'vfrc-system-response').forEach(function (r) {
+        list(r, 'vfrc-message').forEach(function (m) {
+          var n = String(m.textContent || '').length;
+          list(m, 'agvo-form').forEach(function (f) { n -= String(f.textContent || '').length; });      // a form's own text (answered count, warning) is not agent output
+          s.n += 1; s.len += n;
+        });
+      });
+      s.btn = chatButtons(root).length;
+      s.form = list(root, 'agvo-form').length;
+      return s;
+    }
+    function finished() {
+      var html = '';
+      try { var r = getWidgetRoot(); html = (r && r.innerHTML) || ''; } catch (e) {}
+      return DONE_RE.test(html) || /Chat has ended/i.test(html) || !!document.getElementById('agvt-reconnect');
+    }
+    function hideBar() { if (bar && bar.parentNode) { bar.parentNode.removeChild(bar); } bar = null; }
+    function stop() { if (fl && fl.timer) { clearTimeout(fl.timer); fl.timer = null; } }
+    function ack() {
+      var f = fl;
+      stop();
+      hideBar();
+      fl = null;
+      if (f && f.cb && f.cb.onAck) { try { f.cb.onAck(); } catch (e) {} }
+    }
+    function showBar(text) {
+      hideBar();
+      if (paused || document.getElementById('agvt-reconnect')) { return; }
+      bar = document.createElement('div');
+      bar.id = 'agvt-stall';
+      bar.setAttribute('style', 'position:fixed;left:0;right:0;bottom:0;z-index:2147483500;box-sizing:border-box;padding:10px 14px;background:#fff8e1;border-top:1px solid #f0d58a;color:#1d1d1f;text-align:center;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif');
+      bar.appendChild(document.createTextNode(text + ' '));
+      var r = btn('Retry', true, retry);
+      r.style.padding = '4px 12px';
+      bar.appendChild(r);
+      if (fl && fl.retries > 0) {      // the same action stalled again after Retry: offer a quiet way out
+        var l = document.createElement('a');
+        l.href = '#';
+        l.textContent = 'Reload page';
+        l.setAttribute('style', 'margin:0 8px;color:#0071e3;text-decoration:underline;cursor:pointer;font-size:13px');
+        l.onclick = function (ev) { if (ev && ev.preventDefault) { ev.preventDefault(); } releaseLock(); window.location.reload(); return false; };
+        bar.appendChild(l);
+        var n = document.createElement('div');
+        n.textContent = 'Your answers so far are kept.';
+        n.setAttribute('style', 'margin-top:4px;font-size:12px;color:#6e6e73');
+        bar.appendChild(n);
+      }
+      document.body.appendChild(bar);
+    }
+    function fail(text) {
+      if (!fl || fl.failed || paused) { return; }
+      stop();
+      if (finished()) { hideBar(); fl = null; return; }      // a finished or ended chat is not a stall
+      fl.failed = true;
+      showBar(text);
+      if (fl.cb && fl.cb.onFail) { try { fl.cb.onFail("Couldn't send right now. Please tap Submit again."); } catch (e) {} }
+    }
+    function arm() {
+      stop();
+      fl.timer = setTimeout(function () { fail('No reply yet — connection may have dropped.'); }, MS[fl.kind]);
+    }
+    function start(kind, action, cb) {
+      if (paused) { return; }
+      stop();
+      hideBar();
+      fl = { kind: kind, action: action, cb: cb || null, base: sig(getWidgetRoot()), failed: false, timer: null, retries: 0 };
+      arm();
+    }
+    function retry() {
+      var f = fl;
+      if (!f || !f.action) { hideBar(); return; }
+      hideBar();
+      f.failed = false;
+      f.retries = (f.retries || 0) + 1;
+      f.base = sig(getWidgetRoot());
+      if (f.cb && f.cb.onRetry) { try { f.cb.onRetry(); } catch (e) {} }
+      arm();
+      try {
+        var res = window.voiceflow.chat.interact(f.action);
+        if (res && typeof res.catch === 'function') { res.catch(function () { fail('Connection interrupted.'); }); }
+      } catch (e) { fail('Connection interrupted.'); }
+    }
+    // the request behind a chat button: the widget stores each turn's buttons as { name, request }; Retry sends that request
+    function scan(node, label, depth) {
+      if (!node || typeof node !== 'object' || depth > 7) { return null; }
+      if (typeof node.name === 'string' && node.request && typeof node.request === 'object' && node.name.trim().toLowerCase() === label) { return node.request; }
+      var keys = Object.keys(node), i, hit;
+      for (i = 0; i < keys.length; i++) { hit = scan(node[keys[i]], label, depth + 1); if (hit) { return hit; } }
+      return null;
+    }
+    function storedRequest(label) {
+      var o, turns, i, hit;
+      try { o = JSON.parse(lsGet(SESSION_KEY) || 'null'); } catch (e) { return null; }
+      turns = (o && o.turns) || [];
+      label = String(label || '').trim().toLowerCase();
+      for (i = turns.length - 1; i >= 0; i--) {
+        if (turns[i] && turns[i].type === 'system') { hit = scan(turns[i], label, 0); if (hit) { return hit; } }
+      }
+      return null;
+    }
+    function onClick(ev) {
+      var b = within(ev.target, 'vfrc-button');
+      if (!b || b.disabled || within(b, 'vfrc-header') || within(b, 'vfrc-footer__buttons') || within(b, 'vfrc-chat-input') || within(b, 'agvo-form')) { return; }
+      var label = String(b.textContent || '').trim();
+      if (!label) { return; }
+      start('action', storedRequest(label) || { type: 'text', payload: label }, null);
+    }
+    function inputValue(root) {
+      var t = [];
+      try { t = Array.prototype.slice.call(root.querySelectorAll('textarea')); } catch (e) {}
+      for (var i = 0; i < t.length; i++) { if (!within(t[i], 'agvo-form') && String(t[i].value || '').trim()) { return String(t[i].value).trim(); } }
+      return '';
+    }
+    function onKey(ev) {
+      if (!ev || ev.key !== 'Enter' || ev.shiftKey || ev.isComposing || within(ev.target, 'agvo-form')) { return; }
+      var v = String((ev.target && ev.target.value) || '').trim();
+      if (v && String(ev.target.tagName).toLowerCase() === 'textarea') { start('text', { type: 'text', payload: v }, null); }
+    }
+    function onSend(ev) {
+      if (!within(ev.target, 'vfrc-chat-input__send')) { return; }
+      var v = inputValue(attached);
+      if (v) { start('text', { type: 'text', payload: v }, null); }
+    }
+    function tick() {
+      var root = getWidgetRoot();
+      if (root && root !== attached && root.addEventListener) {
+        attached = root;
+        try {
+          root.addEventListener('click', onClick, true);
+          root.addEventListener('click', onSend, true);
+          root.addEventListener('keydown', onKey, true);
+          if (typeof MutationObserver === 'function' && root.nodeType) { new MutationObserver(tick).observe(root, { childList: true, subtree: true, characterData: true }); }
+        } catch (e) {}
+      }
+      if (!fl) { return; }
+      if (paused || document.getElementById('agvt-reconnect')) { hideBar(); return; }
+      var cur = sig(root), b = fl.base;
+      var fresh = cur.n > b.n || cur.len > b.len || cur.form > b.form || cur.btn > b.btn;
+      b.btn = Math.min(b.btn, cur.btn);      // a tapped button leaves the screen: only buttons beyond that count as new
+      if (fresh) { ack(); }
+    }
+    // a transport error logged by the widget while a send is waiting: no need to wait out the clock
+    var realErr = window.console && window.console.error;
+    if (realErr) {
+      window.console.error = function () {
+        try {
+          if (fl && !fl.failed) {
+            var text = Array.prototype.map.call(arguments, function (a) { return (a && a.message) ? a.message : String(a); }).join(' ');
+            if (TRANSPORT_RE.test(text)) { fail('Connection interrupted.'); }
+          }
+        } catch (e) {}
+        return realErr.apply(window.console, arguments);
+      };
+    }
+    window.__agvtSend = function (req, kind, cb) {
+      start(kind === 'text' ? 'text' : 'form', req, cb);
+      try {
+        var res = window.voiceflow.chat.interact(req);
+        if (res && typeof res.catch === 'function') { res.catch(function () { fail('Connection interrupted.'); }); }
+      } catch (e) { fail('Connection interrupted.'); }
+    };
+    setInterval(tick, 250);
+  }
+
+  if (chan) {
+    chan.onmessage = function (ev) {
+      var m = ev.data || {};
+      if (m.from === tabId) { return; }
+      if (m.type === 'ping' && started && !paused && holds()) { post({ type: 'pong' }); }
+      else if (m.type === 'takeover' && started && !paused) { pauseHere(); }
+      else if (m.type === 'focus' && started && !paused) { try { window.focus(); } catch (e) {} }
+    };
+  }
+  window.addEventListener('storage', function (ev) {
+    if (ev.key === LOCK_KEY && started && !paused && ev.newValue) {
+      try { if (JSON.parse(ev.newValue).id !== tabId) { pauseHere(); } } catch (e) {}
+    }
+  });
+  window.addEventListener('pagehide', function (ev) {
+    releaseLock();
+    stopBeat();
+    if (ev && ev.persisted) { started = false; }
+  });
+  window.addEventListener('beforeunload', releaseLock);
+  window.addEventListener('pageshow', function (ev) { if (ev && ev.persisted) { window.location.reload(); } });
+
+  // Decide at the moment the page is active and visible.
+  function tryStart() {
+    var l = readLock();
+    if (!l || l.id === tabId) { begin(); return; }
+    if (Date.now() - l.t < STALE_MS) { showConflict(); return; }
+    // The holder's timer may be throttled in a background tab: ask it directly before treating the lock as stale.
+    if (!chan) { begin(); return; }
+    var alive = false;
+    var prev = chan.onmessage;
+    chan.onmessage = function (ev) {
+      if (ev.data && ev.data.type === 'pong' && ev.data.from !== tabId) { alive = true; }
+      if (prev) { prev(ev); }
+    };
+    post({ type: 'ping' });
+    setTimeout(function () {
+      chan.onmessage = prev;
+      if (alive) { showConflict(); } else { begin(); }
+    }, 500);
+  }
+  function whenVisible() {
+    if (document.visibilityState === 'hidden') {
+      var h = function () {
+        if (document.visibilityState !== 'hidden') { document.removeEventListener('visibilitychange', h); tryStart(); }
+      };
+      document.addEventListener('visibilitychange', h);
+      return;
+    }
+    tryStart();
+  }
+  if (document.prerendering) {
+    document.addEventListener('prerenderingchange', whenVisible, { once: true });
+  } else {
+    whenVisible();
+  }
+})();
+</script>
+
+</body>
+</html>
