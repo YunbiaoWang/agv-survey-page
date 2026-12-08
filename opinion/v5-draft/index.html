@@ -245,7 +245,12 @@
                 '.agvo-dce-card.agvo-on { border-color: #2e6fd9; background: #eef5ff; }' +
                 '.agvo-dce-tag { display: inline-block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: #475569; margin-bottom: 4px; }' +
                 '.agvo-dce-card.agvo-on .agvo-dce-tag { color: #1e4fa3; }' +
-                '.agvo-dce-img { display: block; width: 100%; height: auto; background: #fff; border-radius: 8px; margin: 2px 0 8px; }' +
+                '.agvo-dce-imgbox { position: relative; width: 100%; aspect-ratio: 480 / 216; overflow: hidden; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; margin: 2px 0 8px; }' +
+                '.agvo-dce-img { display: block; width: calc(100% + 4px); max-width: none; height: auto; margin: -2px 0 0 -2px; }' +
+                '.agvo-dce-badge { position: absolute; top: 7px; right: 7px; width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }' +
+                '.agvo-dce-badge svg { width: 24px; height: 24px; display: block; }' +
+                '.agvo-dce-badge-ai { background: #eef5ff; border: 1.5px solid #2e6fd9; }' +
+                '.agvo-dce-badge-fc { background: #f1f5f9; border: 1.5px solid #64748b; }' +
                 '.agvo-dce-row { margin: 5px 0; font-size: 13.5px; }' +
                 '.agvo-dce-val { font-size: 15px; font-weight: 700; color: #1e4fa3; display: block; line-height: 1.25; }' +
                 '.agvo-dce-sub { font-size: 12px; color: #515154; display: block; line-height: 1.3; margin-top: 1px; }' +
@@ -456,10 +461,19 @@
                     card.setAttribute('data-c', side);
                     card.appendChild(mk('span', 'agvo-dce-tag', 'Vehicle ' + side));
                     if (cfg.im) {
+                      var ibox = mk('div', 'agvo-dce-imgbox');
                       var cim = mk('img', 'agvo-dce-img');
                       cim.src = cfg.im;
                       cim.alt = cfg.al || ('Vehicle ' + side);
-                      card.appendChild(cim);
+                      ibox.appendChild(cim);
+                      var isAI = String(cfg.a || '').toLowerCase().indexOf('ai') >= 0;
+                      var bdg = mk('span', 'agvo-dce-badge ' + (isAI ? 'agvo-dce-badge-ai' : 'agvo-dce-badge-fc'));
+                      bdg.setAttribute('aria-hidden', 'true');
+                      bdg.innerHTML = isAI
+                        ? '<svg viewBox="-12 -13 24 24"><line x1="0" y1="-10" x2="0" y2="-6" stroke="#1e4fa3" stroke-width="2" stroke-linecap="round"/><circle cx="0" cy="-10.5" r="1.8" fill="#1e4fa3"/><rect x="-9" y="-6" width="18" height="14" rx="4" fill="#1e4fa3"/><circle cx="-4" cy="0" r="2" fill="#ffffff"/><circle cx="4" cy="0" r="2" fill="#ffffff"/></svg>'
+                        : '<svg viewBox="-11 -11 22 22"><rect x="-3.5" y="-9" width="7" height="11" rx="3.5" fill="#1e293b"/><path d="M-7 -2 A7 7 0 0 0 7 -2 M0 5 L0 9 M-4 9 L4 9" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                      ibox.appendChild(bdg);
+                      card.appendChild(ibox);
                     }
                     var rowD = mk('div', 'agvo-dce-row');
                     rowD.appendChild(mk('span', 'agvo-dce-val', cfg.d));
