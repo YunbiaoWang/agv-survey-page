@@ -246,12 +246,9 @@
                 '.agvo-dce-tag { display: inline-block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: #475569; margin-bottom: 4px; }' +
                 '.agvo-dce-card.agvo-on .agvo-dce-tag { color: #1e4fa3; }' +
                 '.agvo-dce-img { display: block; width: 100%; height: auto; background: #fff; border-radius: 8px; margin: 2px 0 8px; }' +
-                '.agvo-dce-row { margin: 3px 0; font-size: 13.5px; }' +
-                '.agvo-dce-feelbl { font-size: 13px; color: #515154; }' +
-                '.agvo-dce-val { font-weight: 700; color: #1d1d1f; display: block; }' +
-                '.agvo-dce-sub { font-size: 12px; color: #515154; display: block; line-height: 1.3; }' +
-                '.agvo-dce-fee { padding-top: 6px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }' +
-                '.agvo-dce-price { font-size: 14px; font-weight: 700; color: #1d1d1f; }' +
+                '.agvo-dce-row { margin: 5px 0; font-size: 13.5px; }' +
+                '.agvo-dce-val { font-size: 15px; font-weight: 700; color: #1e4fa3; display: block; line-height: 1.25; }' +
+                '.agvo-dce-sub { font-size: 12px; color: #515154; display: block; line-height: 1.3; margin-top: 1px; }' +
                 '.agvo-dce-none { width: 100%; appearance: none; padding: 10px 14px; border: 1.5px solid #b9b9c0; border-radius: 10px; background: #fff; color: #1d1d1f; font-size: 14px; font-weight: 600; text-align: center; cursor: pointer; margin: 2px 0 8px; min-height: 44px; }' +
                 '.agvo-dce-none.agvo-on { background: #2e6fd9; border-color: #2e6fd9; color: #fff; }' +
                 '.agvo-dce-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid #ececf0; }' +
@@ -474,9 +471,9 @@
                     if (cfg.ad) { rowA.appendChild(mk('span', 'agvo-dce-sub', cfg.ad)); }
                     card.appendChild(rowA);
 
-                    var feeRow = mk('div', 'agvo-dce-fee');
-                    feeRow.appendChild(mk('span', 'agvo-dce-feelbl', 'Monthly add-on fee'));
-                    feeRow.appendChild(mk('span', 'agvo-dce-price', '$' + cfg.fee + ' / mo'));
+                    var feeRow = mk('div', 'agvo-dce-row');
+                    feeRow.appendChild(mk('span', 'agvo-dce-val', '$' + cfg.fee + ' / mo'));
+                    feeRow.appendChild(mk('span', 'agvo-dce-sub', 'Monthly add-on fee'));
                     card.appendChild(feeRow);
 
                     card.onclick = function () { pickChoice(side); };
