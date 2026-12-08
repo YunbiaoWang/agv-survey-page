@@ -179,6 +179,52 @@
                 });
                 return el;
               };
+              // pinTop: the chat widget scrolls to its bottom on each new turn, which can push the top of a tall form out of view.
+              // On the newest open form, scroll the nearest scrolling container (across shadow roots; the window otherwise) back
+              // so the target (the box, or a row from targetFn) starts at the top. Runs on the next frame, then at 150 ms and 450 ms;
+              // any wheel, touch, pointer or key input cancels the remaining runs. Listeners are removed after 500 ms.
+              var pinTop = function (bx, targetFn) {
+                if (p.mode === 'brief' || st.done.indexOf(String(p.k)) >= 0) { return; }
+                var stopped = false, raf = 0, tms = [], sc = null, hooked = [];
+                var EVS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+                var cancel = function () {
+                  stopped = true;
+                  tms.forEach(function (h) { window.clearTimeout(h); });
+                  if (raf && window.cancelAnimationFrame) { window.cancelAnimationFrame(raf); }
+                };
+                var hook = function (el) { EVS.forEach(function (ev) { el.addEventListener(ev, cancel, { passive: true }); }); hooked.push(el); };
+                var unhook = function () { hooked.forEach(function (el) { EVS.forEach(function (ev) { el.removeEventListener(ev, cancel, { passive: true }); }); }); hooked = []; };
+                var findSc = function () {
+                  var n = bx.parentNode;
+                  while (n) {
+                    if (n.nodeType === 1) {
+                      var cs = window.getComputedStyle(n);
+                      if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && n.scrollHeight > n.clientHeight) { return n; }
+                    }
+                    n = n.parentNode || (n.host ? n.host : null);
+                  }
+                  return null;
+                };
+                var run = function () {
+                  if (stopped || !bx.isConnected || bx.classList.contains('agvo-locked')) { return; }
+                  var root = bx.getRootNode ? bx.getRootNode() : document;
+                  var all = root.querySelectorAll ? root.querySelectorAll('.agvo-form') : [];
+                  if (all.length && all[all.length - 1] !== bx) { return; }
+                  if (!sc) { sc = findSc(); if (sc) { hook(sc); } }
+                  var tg = (targetFn && targetFn()) || bx, tr = tg.getBoundingClientRect();
+                  if (sc) {
+                    var scTop = sc.getBoundingClientRect().top;
+                    if (tr.top < scTop + 8) { sc.scrollTop = Math.max(0, sc.scrollTop + (tr.top - scTop) - 10); }
+                  } else if (tr.top < 8) {
+                    var se = document.scrollingElement || document.documentElement;
+                    window.scrollTo(0, Math.max(0, (window.pageYOffset || se.scrollTop || 0) + tr.top - 10));
+                  }
+                };
+                hook(window);
+                raf = window.requestAnimationFrame ? window.requestAnimationFrame(run) : 0;
+                tms.push(window.setTimeout(run, 150), window.setTimeout(run, 450));
+                window.setTimeout(unhook, 500);
+              };
 
               var box = mk('div', items ? 'agvo-form agvo-items' : 'agvo-form');
               box.style.setProperty('--agvo-cols', (labels.length <= 3 ? 'minmax(0, 1.35fr)' : 'minmax(0, 2fr)') + ' repeat(' + labels.length + ', minmax(0, 1fr))');
@@ -599,6 +645,7 @@
                 if (window.__agvoForms[p.id]) { try { window.__agvoForms[p.id](); } catch (e) {} }
                 window.__agvoForms[p.id] = function () { locked = true; box.classList.add('agvo-locked'); dnav.style.display = 'none'; };
                 o.element.appendChild(box);
+                pinTop(box);
                 return;
               }
 
@@ -728,17 +775,20 @@
                   sq.value = typeof st.q[r.id] === 'string' ? st.q[r.id].slice(0, 60) : '';
                   var sel = mk('select', 'agvo-sel');
                   sel.setAttribute('aria-label', plain(r.text));
-                  var sl = rl;
+                  var sl = rl, otm = r.ot ? rc.indexOf(r.ot.c) : -1;
+                  // The row's other option (r.ot.c, e.g. SX "Other / not listed") is never filtered out and always sits last;
+                  // a typed filter auto-selects only when exactly one of the other options matches.
                   var fill = function () {
                     var q = sq.value.trim().toLowerCase(), keep = [];
-                    rc.forEach(function (c, m) { if (!q || String(sl[m]).toLowerCase().indexOf(q) >= 0 || String(c).toLowerCase() === q) { keep.push(m); } });
+                    rc.forEach(function (c, m) { if (m !== otm && (!q || String(sl[m]).toLowerCase().indexOf(q) >= 0 || String(c).toLowerCase() === q)) { keep.push(m); } });
                     while (sel.firstChild) { sel.removeChild(sel.firstChild); }
                     var ph = mk('option', '', r.sp || 'Select your state\u2026');
                     ph.value = '';
                     sel.appendChild(ph);
-                    if (q && !keep.length) { var none = mk('option', '', 'No matching options'); none.value = '__none__'; none.disabled = true; sel.appendChild(none); }
+                    if (q && !keep.length) { var none = mk('option', '', otm >= 0 ? "No matching options \u2014 choose '" + sl[otm] + "' below" : 'No matching options'); none.value = '__none__'; none.disabled = true; sel.appendChild(none); }
                     keep.forEach(function (m) { var op = mk('option', '', sl[m]); op.value = rc[m]; sel.appendChild(op); });
-                    var a0 = st.a[r.id], inList = !!a0 && keep.some(function (m) { return rc[m] === a0.c; });
+                    if (otm >= 0) { var oop = mk('option', '', sl[otm]); oop.value = rc[otm]; sel.appendChild(oop); }
+                    var a0 = st.a[r.id], inList = !!a0 && (keep.some(function (m) { return rc[m] === a0.c; }) || (otm >= 0 && rc[otm] === a0.c));
                     if (a0 && !inList) { delete st.a[r.id]; }
                     if (!st.a[r.id] && keep.length === 1) { st.a[r.id] = { c: rc[keep[0]], t: Date.now() }; row.classList.remove('agvo-miss'); if (!box.querySelector('.agvo-miss')) { warn.textContent = ''; } }
                     sel.value = st.a[r.id] ? st.a[r.id].c : '';
@@ -754,6 +804,19 @@
                   };
                   selEls[r.id] = sel;
                   opts.appendChild(sq); opts.appendChild(sel);
+                  if (otm >= 0) {
+                    var sot = mk('input', 'agvo-ot agvo-off');
+                    sot.type = 'text'; sot.maxLength = 200;
+                    sot.placeholder = r.ot.p;
+                    sot.setAttribute('aria-label', sl[otm] + ': ' + r.ot.p);
+                    sot.setAttribute('autocomplete', 'off'); sot.setAttribute('enterkeyhint', 'done');
+                    sot.value = typeof st.x[r.id] === 'string' ? st.x[r.id].slice(0, 200) : '';
+                    sot.oninput = function () { if (locked) { return; } st.x[r.id] = sot.value; save(); };
+                    var okeys = function (e) { e.stopPropagation(); if (e.key === 'Enter' || e.keyCode === 13) { if (!e.isComposing) { e.preventDefault(); } } };
+                    sot.addEventListener('keydown', okeys); sot.addEventListener('keypress', okeys); sot.addEventListener('keyup', function (e) { e.stopPropagation(); });
+                    otEls[r.id] = sot;
+                    opts.appendChild(sot);
+                  }
                   fill();
                   rl = [];
                 }
@@ -883,6 +946,12 @@
               window.__agvoForms[p.id] = lock;
               if (st.done.indexOf(String(p.k)) >= 0) { lock(); }
               o.element.appendChild(box);
+              pinTop(box, function () {
+                var vis = shown();
+                if (!vis.some(function (r) { return !!st.a[r.id]; })) { return box; }
+                var nx = vis.filter(function (r) { return !st.a[r.id]; })[0];
+                return nx ? rowEls[nx.id] : box;
+              });
               } catch (err) {
                 try { console.error('agvo_form render error:', err); } catch (e2) {}
                 var fb = document.createElement('div');
