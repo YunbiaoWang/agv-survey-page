@@ -447,7 +447,7 @@
                   if (advTimer) { window.clearTimeout(advTimer); advTimer = null; }
                   while (dstage.firstChild) { dstage.removeChild(dstage.firstChild); }
                   if (locked) {
-                    dleft.textContent = (p.header || 'Q18 of 23') + ' \u00b7 Completed';
+                    dleft.textContent = (p.header || 'Q16 of 21') + ' \u00b7 Completed';
                     dright.textContent = M + ' of ' + M + ' answered';
                     dfill.style.width = '100%';
                     dstage.appendChild(mk('div', 'agvo-prog', 'All 6 vehicle choices recorded.'));
@@ -455,7 +455,7 @@
                     return;
                   }
                   var r = rows[idx], curAns = (st.a[r.id] && st.a[r.id].tid === r.tid) ? st.a[r.id].c : '';
-                  dleft.textContent = (p.header || 'Q18 of 23') + ' \u00b7 Choice ' + (idx + 1) + ' of ' + M;
+                  dleft.textContent = (p.header || 'Q16 of 21') + ' \u00b7 Choice ' + (idx + 1) + ' of ' + M;
                   var answeredN = rows.filter(function (x) { return !!st.a[x.id]; }).length;
                   dright.textContent = answeredN + ' of ' + M + ' answered';
                   dfill.style.width = Math.round(((idx + 1) / M) * 100) + '%';
