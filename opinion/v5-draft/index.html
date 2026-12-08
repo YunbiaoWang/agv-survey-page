@@ -239,7 +239,7 @@
                 '.agvo-dce-bar { height: 5px; background: #ececf0; border-radius: 999px; overflow: hidden; margin: 0 0 10px; }' +
                 '.agvo-dce-fill { height: 100%; background: #2e6fd9; transition: width 0.25s ease; }' +
                 '.agvo-dce-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: auto; column-gap: 10px; row-gap: 0; margin: 10px 0 8px; }' +
-                // Two columns: each card spans 5 shared rows (tag, picture, driving, agent, fee), so the three blue headlines line up across Option A and B.
+                // Two columns: each card spans 5 shared rows (tag, picture, driving, agent, fee), so the three blue headlines line up across Package A and B.
                 '.agvo-dce-card { display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 0; align-content: start; box-sizing: border-box; width: 100%; min-width: 0; text-align: left; border: 2px solid #d2d2d7; border-radius: 12px; padding: 10px; background: #fff; cursor: pointer; transition: border-color 0.15s, background 0.15s; color: #1d1d1f; -webkit-tap-highlight-color: transparent; }' +
                 '.agvo-dce-card > * { min-width: 0; }' +
                 '.agvo-dce-card:hover { border-color: #93c5fd; background: #f8fbff; }' +
@@ -371,7 +371,7 @@
                   bprog.textContent = (N > 1 ? 'Step ' + (at + 1) + ' of ' + N + ' \u00b7 ' : '') + (p.prog || '');
                   if (bdone) { bfoot.style.display = 'none'; return; }
                   bnext.classList.remove('agvo-off');
-                  bnext.textContent = at < N - 1 ? 'Next' : 'Continue';
+                  bnext.textContent = at < N - 1 ? 'Next' : (p.submit_label || 'Continue');
                   if (released(rows[at]) || hold === 0) {
                     if (!st.seen[rows[at].id]) { st.seen[rows[at].id] = Date.now(); save(); }
                     bnext.disabled = sending;
@@ -379,7 +379,7 @@
                   }
                   var left = hold;
                   bnext.disabled = true;
-                  bnext.textContent = (at < N - 1 ? 'Next' : 'Continue') + ' (' + left + 's)';
+                  bnext.textContent = (at < N - 1 ? 'Next' : (p.submit_label || 'Continue')) + ' (' + left + 's)';
                   timer = window.setInterval(function () {
                     left -= 1;
                     if (left <= 0) {
@@ -389,7 +389,7 @@
                       bpaint();
                       return;
                     }
-                    bnext.textContent = (at < N - 1 ? 'Next' : 'Continue') + ' (' + left + 's)';
+                    bnext.textContent = (at < N - 1 ? 'Next' : (p.submit_label || 'Continue')) + ' (' + left + 's)';
                   }, 1000);
                 };
                 bnext.onclick = function () {
@@ -467,12 +467,12 @@
                     card.setAttribute('tabindex', '0');
                     card.setAttribute('aria-pressed', curAns === side ? 'true' : 'false');
                     card.setAttribute('data-c', side);
-                    card.appendChild(mk('span', 'agvo-dce-tag', 'Option ' + side));
+                    card.appendChild(mk('span', 'agvo-dce-tag', 'Package ' + side));
                     if (cfg.im) {
                       var ibox = mk('div', 'agvo-dce-imgbox');
                       var cim = mk('img', 'agvo-dce-img');
                       cim.src = cfg.im;
-                      cim.alt = cfg.al || ('Option ' + side);
+                      cim.alt = cfg.al || ('Package ' + side);
                       ibox.appendChild(cim);
                       var isAI = String(cfg.a || '').toLowerCase().indexOf('ai') >= 0;
                       var bdg = mk('span', 'agvo-dce-badge ' + (isAI ? 'agvo-dce-badge-ai' : 'agvo-dce-badge-fc'));
@@ -736,6 +736,7 @@
                     var ph = mk('option', '', r.sp || 'Select your state\u2026');
                     ph.value = '';
                     sel.appendChild(ph);
+                    if (q && !keep.length) { var none = mk('option', '', 'No matching options'); none.value = '__none__'; none.disabled = true; sel.appendChild(none); }
                     keep.forEach(function (m) { var op = mk('option', '', sl[m]); op.value = rc[m]; sel.appendChild(op); });
                     var a0 = st.a[r.id], inList = !!a0 && keep.some(function (m) { return rc[m] === a0.c; });
                     if (a0 && !inList) { delete st.a[r.id]; }
