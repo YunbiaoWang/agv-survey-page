@@ -238,11 +238,16 @@
                 '.agvo-dce-top { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; font-size: 13px; color: #475569; font-weight: 600; }' +
                 '.agvo-dce-bar { height: 5px; background: #ececf0; border-radius: 999px; overflow: hidden; margin: 0 0 10px; }' +
                 '.agvo-dce-fill { height: 100%; background: #2e6fd9; transition: width 0.25s ease; }' +
-                '.agvo-dce-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin: 10px 0 8px; }' +
-                '@container (max-width: 460px) { .agvo-dce-grid { grid-template-columns: minmax(0, 1fr); } }' +
-                '.agvo-dce-card { display: flex; flex-direction: column; width: 100%; min-width: 0; text-align: left; border: 2px solid #d2d2d7; border-radius: 12px; padding: 10px; background: #fff; cursor: pointer; transition: border-color 0.15s, background 0.15s; color: #1d1d1f; }' +
+                '.agvo-dce-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: auto; column-gap: 10px; row-gap: 0; margin: 10px 0 8px; }' +
+                // Two columns: each card spans 5 shared rows (tag, picture, driving, agent, fee), so the three blue headlines line up across Vehicle A and B.
+                '.agvo-dce-card { display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 0; align-content: start; box-sizing: border-box; width: 100%; min-width: 0; text-align: left; border: 2px solid #d2d2d7; border-radius: 12px; padding: 10px; background: #fff; cursor: pointer; transition: border-color 0.15s, background 0.15s; color: #1d1d1f; -webkit-tap-highlight-color: transparent; }' +
+                '.agvo-dce-card > * { min-width: 0; }' +
                 '.agvo-dce-card:hover { border-color: #93c5fd; background: #f8fbff; }' +
                 '.agvo-dce-card.agvo-on { border-color: #2e6fd9; background: #eef5ff; }' +
+                '.agvo-dce-card:focus { outline: none; }' +
+                '.agvo-dce-card:focus-visible { outline: 2px solid #2e6fd9; outline-offset: 2px; }' +
+                // One column (phone): plain stacked cards without shared rows.
+                '@container (max-width: 460px) { .agvo-dce-grid { grid-template-columns: minmax(0, 1fr); row-gap: 10px; } .agvo-dce-card { display: flex; flex-direction: column; grid-row: auto; grid-template-rows: none; } }' +
                 '.agvo-dce-tag { display: inline-block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: #475569; margin-bottom: 4px; }' +
                 '.agvo-dce-card.agvo-on .agvo-dce-tag { color: #1e4fa3; }' +
                 '.agvo-dce-imgbox { position: relative; width: 100%; aspect-ratio: 480 / 216; overflow: hidden; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; margin: 2px 0 8px; }' +
@@ -252,7 +257,7 @@
                 '.agvo-dce-badge-ai { background: #eef5ff; border: 1.5px solid #2e6fd9; }' +
                 '.agvo-dce-badge-fc { background: #f1f5f9; border: 1.5px solid #64748b; }' +
                 '.agvo-dce-row { margin: 5px 0; font-size: 13.5px; }' +
-                '.agvo-dce-row-fee { margin: auto 0 5px; padding-top: 5px; }' +
+                '.agvo-dce-row-fee { margin: 5px 0; padding-top: 5px; }' +
                 '.agvo-dce-val { font-size: 15px; font-weight: 700; color: #1e4fa3; display: block; line-height: 1.25; }' +
                 '.agvo-dce-sub { font-size: 12px; color: #515154; display: block; line-height: 1.3; margin-top: 1px; }' +
                 '.agvo-dce-none { width: 100%; appearance: none; padding: 10px 14px; border: 1.5px solid #b9b9c0; border-radius: 10px; background: #fff; color: #1d1d1f; font-size: 14px; font-weight: 600; text-align: center; cursor: pointer; margin: 2px 0 8px; min-height: 44px; }' +
@@ -442,7 +447,7 @@
                   if (advTimer) { window.clearTimeout(advTimer); advTimer = null; }
                   while (dstage.firstChild) { dstage.removeChild(dstage.firstChild); }
                   if (locked) {
-                    dleft.textContent = (p.header || 'Q21 of 24') + ' \u00b7 Completed';
+                    dleft.textContent = (p.header || 'Q21 of 25') + ' \u00b7 Completed';
                     dright.textContent = M + ' of ' + M + ' answered';
                     dfill.style.width = '100%';
                     dstage.appendChild(mk('div', 'agvo-prog', 'All 6 vehicle choices recorded.'));
@@ -450,15 +455,17 @@
                     return;
                   }
                   var r = rows[idx], curAns = (st.a[r.id] && st.a[r.id].tid === r.tid) ? st.a[r.id].c : '';
-                  dleft.textContent = (p.header || 'Q21 of 24') + ' \u00b7 Choice ' + (idx + 1) + ' of ' + M;
+                  dleft.textContent = (p.header || 'Q21 of 25') + ' \u00b7 Choice ' + (idx + 1) + ' of ' + M;
                   var answeredN = rows.filter(function (x) { return !!st.a[x.id]; }).length;
                   dright.textContent = answeredN + ' of ' + M + ' answered';
                   dfill.style.width = Math.round(((idx + 1) / M) * 100) + '%';
 
                   var grid = mk('div', 'agvo-dce-grid');
                   ['A', 'B'].forEach(function (side) {
-                    var cfg = r[side], card = mk('button', 'agvo-dce-card' + (curAns === side ? ' agvo-on' : ''));
-                    card.type = 'button';
+                    var cfg = r[side], card = mk('div', 'agvo-dce-card' + (curAns === side ? ' agvo-on' : ''));
+                    card.setAttribute('role', 'button');
+                    card.setAttribute('tabindex', '0');
+                    card.setAttribute('aria-pressed', curAns === side ? 'true' : 'false');
                     card.setAttribute('data-c', side);
                     card.appendChild(mk('span', 'agvo-dce-tag', 'Vehicle ' + side));
                     if (cfg.im) {
@@ -492,6 +499,10 @@
                     card.appendChild(feeRow);
 
                     card.onclick = function () { pickChoice(side); };
+                    card.addEventListener('keydown', function (e) {
+                      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); e.stopPropagation(); pickChoice(side); }
+                    });
+                    card.addEventListener('keyup', function (e) { e.stopPropagation(); });
                     grid.appendChild(card);
                   });
                   dstage.appendChild(grid);
@@ -532,6 +543,7 @@
                   // Update highlight visually at once
                   Array.prototype.forEach.call(dstage.querySelectorAll('[data-c]'), function (el) {
                     el.classList.toggle('agvo-on', el.getAttribute('data-c') === code);
+                    if (el.getAttribute('role') === 'button') { el.setAttribute('aria-pressed', el.getAttribute('data-c') === code ? 'true' : 'false'); }
                   });
                   if (idx < M - 1) {
                     advTimer = window.setTimeout(function () {
