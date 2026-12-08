@@ -46,6 +46,7 @@
   // The Voiceflow environment the chat runs on. A device whose stored chat came from another
   // environment starts over once, as with ?new=1.
   var ENV = 'agv-opinion-v4-nonus';
+  window.__AGVO_ENV__ = ENV;
   var envKept = '';
   try { envKept = window.localStorage.getItem('agvt2b_env') || ''; } catch (e) {}
   // ?new=1 starts this device over for a tester: it forgets the stored chat and the stored test ID,
@@ -53,7 +54,7 @@
   if (q.get('new') === '1' || envKept !== ENV) {
     try {
       Object.keys(window.localStorage).forEach(function (k) {
-        if (k.indexOf('voiceflow-session') === 0 || k === 'agvo2b_anon_id') { window.localStorage.removeItem(k); }
+        if (k.indexOf('voiceflow-session') === 0 || k === 'agvo2b_anon_id' || k.indexOf('agvo_form_' + ENV + '_') === 0) { window.localStorage.removeItem(k); }
       });
       window.localStorage.setItem('agvt2b_env', ENV);
     } catch (e) {}
@@ -163,7 +164,7 @@
                 for (var zi = 0; zok && zi < zd.length; zi++) { if (DG.indexOf(zd.charAt(zi)) < 0) { zok = false; } }
                 return zok ? zd.slice(0, 5) : '';
               };
-              var KEY = 'agvo_form_' + (window.__SESSION_ID__ || '') + '_' + p.id;
+              var KEY = 'agvo_form_' + (window.__AGVO_ENV__ || 'v4') + '_' + (window.__SESSION_ID__ || '') + '_' + p.id;
               var st = { a: {}, done: [], x: {}, q: {} };
               try {
                 var kept = JSON.parse(window.localStorage.getItem(KEY) || 'null');
@@ -304,8 +305,8 @@
                   tms.forEach(function (h) { window.clearTimeout(h); });
                   if (raf && window.cancelAnimationFrame) { window.cancelAnimationFrame(raf); }
                 };
-                var hook = function (el) { EVS.forEach(function (ev) { el.addEventListener(ev, cancel, { passive: true }); }); hooked.push(el); };
-                var unhook = function () { hooked.forEach(function (el) { EVS.forEach(function (ev) { el.removeEventListener(ev, cancel, { passive: true }); }); }); hooked = []; };
+                var hook = function (el) { EVS.forEach(function (ev) { el.addEventListener(ev, cancel, ev === 'keydown' ? true : { passive: true }); }); hooked.push(el); };
+                var unhook = function () { hooked.forEach(function (el) { EVS.forEach(function (ev) { el.removeEventListener(ev, cancel, ev === 'keydown' ? true : { passive: true }); }); }); hooked = []; };
                 var findSc = function () {
                   var n = bx.parentNode;
                   while (n) {
@@ -551,9 +552,22 @@
                   var sel = mk('select', 'agvo-sel');
                   sel.setAttribute('aria-label', plain(r.text));
                   var sl = rl, otm = r.ot ? rc.indexOf(r.ot.c) : -1;      // rl is emptied below (no buttons for a dropdown row); the filter keeps its own copy
+                  // the filter ignores case, accents (Québec = Quebec) and punctuation; DC also answers to Washington, D.C.
+                  var fnorm = function (s) {
+                    s = String(s || '').toLowerCase();
+                    try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+                    return s;
+                  };
+                  var fflat = function (s) { return fnorm(s).replace(/[^a-z0-9]+/g, ''); };
+                  var FALIAS = { DC: ['washingtondc', 'dc', 'districtofcolumbia'] };
+                  var fmatch = function (q, lab, c) {
+                    var qn = fnorm(q).replace(/\s+/g, ' '), qf = fflat(q), cl = String(c).toLowerCase();
+                    if (fnorm(lab).indexOf(qn) >= 0 || (qf && fflat(lab).indexOf(qf) >= 0) || cl === q || (qf && qf === cl)) { return true; }
+                    return !!qf && (FALIAS[String(c)] || []).some(function (a) { return a.indexOf(qf) === 0; });
+                  };
                   var fill = function () {
                     var q = sq.value.trim().toLowerCase(), keep = [];
-                    rc.forEach(function (c, m) { if (m !== otm && (!q || String(sl[m]).toLowerCase().indexOf(q) >= 0 || String(c).toLowerCase() === q)) { keep.push(m); } });
+                    rc.forEach(function (c, m) { if (m !== otm && (!q || fmatch(q, sl[m], c))) { keep.push(m); } });
                     while (sel.firstChild) { sel.removeChild(sel.firstChild); }
                     var ph = mk('option', '', r.sp || 'Select your state\u2026');
                     ph.value = '';
@@ -770,7 +784,7 @@
   var PROJECT_ID = '6aa7349f130c224030db4c18';
   var SESSION_KEY = 'voiceflow-session-' + PROJECT_ID;
   // Closing lines of the survey; a stored chat that shows one of them finished normally.
-  var DONE_RE = /Thank you for taking part|did not consent, the study will not continue|close things here|submissions\/complete/i;
+  var DONE_RE = /Thank you for taking part|did not consent, the study will not continue|close things here|submissions\/complete|only open to residents of|currently open to residents of/i;
   var LOCK_KEY = 'agvt_lock_' + ENV + '_' + pid;
   var CHAN = 'agvt_chan_' + ENV + '_' + pid;
   var STALE_MS = 6000, BEAT_MS = 2000;
