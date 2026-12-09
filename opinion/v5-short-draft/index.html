@@ -235,6 +235,7 @@
                 '.agvo-form * { box-sizing: border-box; font-family: inherit; }' +
                 '.agvo-title { font-weight: 600; margin: 0 0 4px; }' +
                 '.agvo-title strong { font-weight: 800; }' +
+                '.agvo-title em.agvo-tsub { display: inline-block; margin-top: 4px; font-weight: 400; font-style: italic; font-size: 0.92em; color: #515154; }' +
                 '.agvo-hl { background: #fff3bf; padding: 0 1px; border-radius: 3px; }' +
                 '.agvo-head { display: none; }' +
                 '.agvo-row { padding: 10px 0 8px; border-top: 1px solid #ececf0; }' +
@@ -350,7 +351,12 @@
               box.appendChild(css);
 
               var ttlEl = mk('div', 'agvo-title');
-              String(p.title || '').split(String.fromCharCode(10)).forEach(function (line, k) { if (k) { ttlEl.appendChild(document.createElement('br')); } rich(ttlEl, line); });
+              // a title line wrapped in single asterisks (*...*) is an italic sub-line under the question
+              String(p.title || '').split(String.fromCharCode(10)).forEach(function (line, k) {
+                if (k) { ttlEl.appendChild(document.createElement('br')); }
+                var isSub = k > 0 && line.length > 2 && line.charAt(0) === '*' && line.charAt(1) !== '*' && line.charAt(line.length - 1) === '*' && line.charAt(line.length - 2) !== '*';
+                if (isSub) { rich(ttlEl.appendChild(mk('em', 'agvo-tsub')), line.slice(1, -1)); } else { rich(ttlEl, line); }
+              });
               box.appendChild(ttlEl);
 
               // --------------------------------------------------------- MODE: brief (BDEF & DCE_INTRO)
@@ -470,7 +476,7 @@
                 return;
               }
 
-              // --------------------------------------------------------- MODE: dce (Module B Q26: 6-task vehicle choice)
+              // --------------------------------------------------------- MODE: dce (Module B Q26: M-task vehicle choice)
               if (p.mode === 'dce') {
                 var M = rows.length, idx = 0, locked = st.done.indexOf(String(p.k)) >= 0;
                 var taskShown = Date.now(), advTimer = null;
@@ -519,7 +525,7 @@
                     dleft.textContent = (p.header || 'Q16 of 21') + ' \u00b7 Completed';
                     dright.textContent = M + ' of ' + M + ' answered';
                     dfill.style.width = '100%';
-                    dstage.appendChild(mk('div', 'agvo-prog', 'All 6 vehicle choices recorded.'));
+                    dstage.appendChild(mk('div', 'agvo-prog', 'All ' + M + ' vehicle choices recorded.'));
                     dnav.style.display = 'none';
                     return;
                   }
@@ -648,7 +654,7 @@
                     renderTask();
                     return;
                   }
-                  if (!allAnswered()) { dwarn.textContent = 'Please make a choice for all 6 vehicle pairs.'; return; }
+                  if (!allAnswered()) { dwarn.textContent = 'Please make a choice for all ' + M + ' vehicle pairs.'; return; }
                   var answers = {};
                   rows.forEach(function (r) {
                     answers[r.id] = { c: st.a[r.id].c, t: st.a[r.id].t, ms: st.a[r.id].ms, msx: st.a[r.id].msx || 0, tid: r.tid, sw: r.sw ? 1 : 0 };
