@@ -182,11 +182,30 @@
               };
               // pinTop: the chat widget scrolls to its bottom on each new turn, which can push the top of a tall form out of view.
               // On the newest open form, scroll the nearest scrolling container (across shadow roots; the window otherwise) back
-              // so the target (the box, or a row from targetFn) starts at the top. Runs on the next frame, then at 150 ms and 450 ms;
-              // any wheel, touch, pointer or key input cancels the remaining runs. Listeners are removed after 500 ms.
+              // so the target starts at the top. The target is the row from targetFn (a resumed form: its first open row); when
+              // targetFn returns nothing (a fresh form), it is the start of the current bot turn (turnTop): the chat bubbles of
+              // this turn above the form, such as the vehicle picture and its description, then the form. Runs on the next frame,
+              // then at 150 ms and 450 ms, and once more when a picture of the turn finishes loading (up to 1500 ms); any wheel,
+              // touch, pointer or key input cancels every remaining run. Listeners are removed after 500 ms (1500 ms while a
+              // picture of the turn is still loading).
+              var turnTop = function (bx) {
+                var sr = null, n = bx;
+                while (n && !sr) {
+                  if (n.nodeType === 1 && n.classList && n.classList.contains('vfrc-system-response')) { sr = n; break; }
+                  n = n.parentNode || (n.host ? n.host : null);
+                }
+                if (!sr) { return { top: bx, els: [bx] }; }
+                var top = sr, els = [sr], prev = sr.previousElementSibling;
+                while (prev && prev.classList && prev.classList.contains('vfrc-system-response') && !prev.querySelector('.agvo-form')) {
+                  top = prev;
+                  els.unshift(prev);
+                  prev = prev.previousElementSibling;
+                }
+                return { top: top, els: els };
+              };
               var pinTop = function (bx, targetFn) {
                 if (p.mode === 'brief' || st.done.indexOf(String(p.k)) >= 0) { return; }
-                var stopped = false, raf = 0, tms = [], sc = null, hooked = [];
+                var stopped = false, raf = 0, tms = [], sc = null, hooked = [], imgs = [];
                 var EVS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
                 var cancel = function () {
                   stopped = true;
@@ -194,7 +213,13 @@
                   if (raf && window.cancelAnimationFrame) { window.cancelAnimationFrame(raf); }
                 };
                 var hook = function (el) { EVS.forEach(function (ev) { el.addEventListener(ev, cancel, ev === 'keydown' ? true : { passive: true }); }); hooked.push(el); };
-                var unhook = function () { hooked.forEach(function (el) { EVS.forEach(function (ev) { el.removeEventListener(ev, cancel, ev === 'keydown' ? true : { passive: true }); }); }); hooked = []; };
+                var onImg = function () { run(); };
+                var unhook = function () {
+                  hooked.forEach(function (el) { EVS.forEach(function (ev) { el.removeEventListener(ev, cancel, ev === 'keydown' ? true : { passive: true }); }); });
+                  hooked = [];
+                  imgs.forEach(function (im) { im.removeEventListener('load', onImg); im.removeEventListener('error', onImg); });
+                  imgs = [];
+                };
                 var findSc = function () {
                   var n = bx.parentNode;
                   while (n) {
@@ -212,7 +237,7 @@
                   var all = root.querySelectorAll ? root.querySelectorAll('.agvo-form') : [];
                   if (all.length && all[all.length - 1] !== bx) { return; }
                   if (!sc) { sc = findSc(); if (sc) { hook(sc); } }
-                  var tg = (targetFn && targetFn()) || bx, tr = tg.getBoundingClientRect();
+                  var tg = (targetFn && targetFn()) || turnTop(bx).top, tr = tg.getBoundingClientRect();
                   if (sc) {
                     var scTop = sc.getBoundingClientRect().top;
                     if (tr.top < scTop + 8) { sc.scrollTop = Math.max(0, sc.scrollTop + (tr.top - scTop) - 10); }
@@ -222,9 +247,16 @@
                   }
                 };
                 hook(window);
+                if (!(targetFn && targetFn())) {
+                  turnTop(bx).els.forEach(function (el) {
+                    Array.prototype.forEach.call(el.querySelectorAll ? el.querySelectorAll('img') : [], function (im) {
+                      if (!im.complete) { im.addEventListener('load', onImg); im.addEventListener('error', onImg); imgs.push(im); }
+                    });
+                  });
+                }
                 raf = window.requestAnimationFrame ? window.requestAnimationFrame(run) : 0;
                 tms.push(window.setTimeout(run, 150), window.setTimeout(run, 450));
-                window.setTimeout(unhook, 500);
+                window.setTimeout(unhook, imgs.length ? 1500 : 500);
               };
 
               var box = mk('div', items ? 'agvo-form agvo-items' : 'agvo-form');
@@ -676,7 +708,7 @@
                 if (window.__agvoForms[p.id]) { try { window.__agvoForms[p.id](); } catch (e) {} }
                 window.__agvoForms[p.id] = function () { locked = true; box.classList.add('agvo-locked'); dnav.style.display = 'none'; };
                 o.element.appendChild(box);
-                pinTop(box);
+                pinTop(box, function () { return rows.some(function (r) { return !!st.a[r.id]; }) ? box : null; });
                 mounted = true;
                 return;
               }
@@ -993,7 +1025,7 @@
               o.element.appendChild(box);
               pinTop(box, function () {
                 var vis = shown();
-                if (!vis.some(function (r) { return !!st.a[r.id]; })) { return box; }
+                if (!vis.some(function (r) { return !!st.a[r.id]; })) { return null; }
                 var nx = vis.filter(function (r) { return !st.a[r.id]; })[0];
                 return nx ? rowEls[nx.id] : box;
               });
